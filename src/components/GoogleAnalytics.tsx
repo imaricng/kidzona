@@ -1,43 +1,34 @@
 "use client";
 
-import Script from "next/script";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { PRIVOLA_DOGADJAJ, procitajPrivolu } from "@/lib/privola";
 
+type GtagWindow = Window & {
+  gtag?: (...args: unknown[]) => void;
+};
+
 /**
- * Google Analytics (gtag.js). Učitava se tek kad posjetitelj u banneru prihvati
- * kolačiće — mjerenje postavlja kolačiće, pa bi bez privole banner bio prazno
- * obećanje. Odbije li, ili još nije odlučio, skripta se uopće ne dohvaća.
- *
- * Administracija i portal za roditelje se ne mjere: to je rad osoblja i
- * prijavljenih korisnika, a ne promet koji zanima statistiku.
+ * Sinkronizira odluku iz GDPR bannera s Google Consent Mode v2.
+ * Sam Google tag (gtag.js) učitava se u `<head>` u `layout.tsx` sa zadanim
+ * stanjem `denied` (bez postavljanja kolačića) sve dok posjetitelj ne prihvati.
  */
-const NEMJERENO = ["/admin", "/portal"];
-
-export function GoogleAnalytics({ id }: { id: string }) {
-  const [dopusteno, setDopusteno] = useState(false);
-  const pathname = usePathname();
-
+export function GoogleAnalytics() {
   useEffect(() => {
-    const osvjezi = () => setDopusteno(procitajPrivolu() === "prihvaceno");
-    osvjezi();
+    const osvjezi = () => {
+      const stanje = procitajPrivolu() === "prihvaceno" ? "granted" : "denied";
+      const gtag = (window as GtagWindow).gtag;
+      if (typeof gtag === "function") {
+        gtag("consent", "update", {
+          ad_storage: stanje,
+          ad_user_data: stanje,
+          ad_personalization: stanje,
+          analytics_storage: stanje,
+        });
+      }
+    };
     window.addEventListener(PRIVOLA_DOGADJAJ, osvjezi);
     return () => window.removeEventListener(PRIVOLA_DOGADJAJ, osvjezi);
   }, []);
 
-  if (!id || !dopusteno) return null;
-  if (NEMJERENO.some((p) => pathname === p || pathname.startsWith(`${p}/`))) return null;
-
-  return (
-    <>
-      <Script src={`https://www.googletagmanager.com/gtag/js?id=${id}`} strategy="afterInteractive" />
-      <Script id="google-analytics" strategy="afterInteractive">
-        {`window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('js', new Date());
-gtag('config', '${id}');`}
-      </Script>
-    </>
-  );
+  return null;
 }

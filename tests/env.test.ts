@@ -48,4 +48,12 @@ describe("env", () => {
     const env = await ucitajEnv();
     expect(() => env.authSecret).toThrow(/AUTH_SECRET/);
   });
+
+  it("Google Ads ID i oznaka konverzije imaju zadane vrijednosti", async () => {
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_ADS_ID", "");
+    vi.stubEnv("NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_LABEL", "");
+    const env = await ucitajEnv();
+    expect(env.googleAdsId).toBe("AW-18579388849");
+    expect(env.googleAdsConversionLabel).toBe("kDZKCPLRo8EdELHzq5tF");
+  });
 });

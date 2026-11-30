@@ -32,9 +32,10 @@ export default function PrivatnostPage() {
           </Section>
           <Section naslov="Kolačići i mjerenje posjećenosti">
             Koristimo nužne kolačiće za rad stranice (npr. prijava). Uz vašu privolu koristimo
-            Google Analytics, koji nam pokazuje koliko je posjeta i koje su stranice zanimljive;
-            te podatke obrađuje Google LLC. Ako u banneru odaberete „Samo nužni", mjerenje se ne
-            učitava. Odluku možete promijeniti brisanjem podataka stranice u pregledniku.
+            Google Analytics i Google Ads, koji nam pokazuju koliko je posjeta, koje su stranice
+            zanimljive te uspješnost oglasa; te podatke obrađuje Google LLC. Ako u banneru odaberete
+            „Samo nužni", mjerenje se ne učitava. Odluku možete promijeniti brisanjem podataka
+            stranice u pregledniku.
           </Section>
           <Section naslov="Čuvanje i sigurnost">
             Podatke čuvamo samo koliko je potrebno za navedene svrhe te primjenjujemo razumne

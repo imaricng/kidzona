@@ -82,6 +82,9 @@ export const env = {
   },
   // Google Analytics (mjerni ID je javan; mjeri se samo uz privolu posjetitelja).
   gaId: str(process.env.NEXT_PUBLIC_GA_ID, "G-NNRMJVYJLR"),
+  // Google Ads tag i oznaka konverzije (javni ID-ovi; mjere se samo uz privolu posjetitelja).
+  googleAdsId: str(process.env.NEXT_PUBLIC_GOOGLE_ADS_ID, "AW-18579388849"),
+  googleAdsConversionLabel: str(process.env.NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_LABEL, "kDZKCPLRo8EdELHzq5tF"),
   // Poveznica na ostavljanje recenzije (Google poslovni profil).
   _reviewUrl: str(process.env.REVIEW_URL),
   /** Kamo vodi „ostavite recenziju"; bez postavljenog URL-a vodi na naslovnicu. */

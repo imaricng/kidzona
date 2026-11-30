@@ -50,12 +50,48 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const primaryTagId = env.googleAdsId || env.gaId;
+  const gtagConfigs = [
+    env.googleAdsId ? `gtag('config', '${env.googleAdsId}');` : "",
+    env.gaId ? `gtag('config', '${env.gaId}');` : "",
+  ]
+    .filter(Boolean)
+    .join("\n");
+
+  const gtagInit = primaryTagId
+    ? `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+window.gtag = gtag;
+var kzConsent = 'denied';
+try {
+  if (localStorage.getItem('kz_cookie_consent') === 'prihvaceno') kzConsent = 'granted';
+} catch (e) {}
+gtag('consent', 'default', {
+  ad_storage: kzConsent,
+  ad_user_data: kzConsent,
+  ad_personalization: kzConsent,
+  analytics_storage: kzConsent
+});
+if (!/^\\/(admin|portal)(\\/|$)/.test(window.location.pathname)) {
+  gtag('js', new Date());
+  ${gtagConfigs}
+}`
+    : "";
+
   return (
     <html lang="hr" className={`${nunito.variable} ${fredoka.variable} ${kalam.variable}`}>
+      <head>
+        {primaryTagId && (
+          <>
+            <script async src={`https://www.googletagmanager.com/gtag/js?id=${primaryTagId}`} />
+            <script dangerouslySetInnerHTML={{ __html: gtagInit }} />
+          </>
+        )}
+      </head>
       <body>
         {children}
         <CookieConsent />
-        <GoogleAnalytics id={env.gaId} />
+        <GoogleAnalytics />
         {env.chatAktivan && <ChatWidget />}
       </body>
     </html>
