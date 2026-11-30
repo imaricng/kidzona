@@ -54,8 +54,18 @@ function ponuda(soba: string, p: PaketSeo) {
   };
 }
 
+export interface OcjenaSeo {
+  ocjena: number;
+  brojRecenzija: number;
+}
+
 /** Lokalno poslovanje s adresom, radnim vremenom, društvenim mrežama i paketima po igraonicama. */
-export function poslovanjeJsonLd(sobe: SobaSeo[], opciPaketi: PaketSeo[], zatvaranja: { od: string; do: string }[] = []) {
+export function poslovanjeJsonLd(
+  sobe: SobaSeo[],
+  opciPaketi: PaketSeo[],
+  zatvaranja: { od: string; do: string }[] = [],
+  googleOcjena: OcjenaSeo | null = null,
+) {
   return {
     "@context": "https://schema.org",
     "@type": "EntertainmentBusiness",
@@ -97,6 +107,17 @@ export function poslovanjeJsonLd(sobe: SobaSeo[], opciPaketi: PaketSeo[], zatvar
         }
       : {}),
     sameAs: [hr.kontakt.facebook, hr.kontakt.instagram],
+    ...(googleOcjena && googleOcjena.ocjena > 0 && googleOcjena.brojRecenzija > 0
+      ? {
+          aggregateRating: {
+            "@type": "AggregateRating",
+            ratingValue: Number(googleOcjena.ocjena.toFixed(1)),
+            reviewCount: googleOcjena.brojRecenzija,
+            bestRating: 5,
+            worstRating: 1,
+          },
+        }
+      : {}),
     currenciesAccepted: "EUR",
     priceRange: "€€",
     hasOfferCatalog: {

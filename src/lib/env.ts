@@ -87,9 +87,19 @@ export const env = {
   googleAdsConversionLabel: str(process.env.NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_LABEL, "kDZKCPLRo8EdELHzq5tF"),
   // Poveznica na ostavljanje recenzije (Google poslovni profil).
   _reviewUrl: str(process.env.REVIEW_URL),
-  /** Kamo vodi „ostavite recenziju"; bez postavljenog URL-a vodi na naslovnicu. */
+  /** Kamo vodi „ostavite recenziju"; bez postavljenog URL-a koristi Google Place ID ili naslovnicu. */
   get reviewUrl(): string {
-    return this._reviewUrl || str(process.env.NEXT_PUBLIC_APP_URL, "http://localhost:3000");
+    if (this._reviewUrl) return this._reviewUrl;
+    if (this.googlePlaceId) {
+      return `https://search.google.com/local/writereview?placeid=${encodeURIComponent(this.googlePlaceId)}`;
+    }
+    return str(process.env.NEXT_PUBLIC_APP_URL, "http://localhost:3000");
+  },
+  // Google recenzije (Places API New). Bez obje varijable sekcija se ne prikazuje.
+  googlePlacesApiKey: str(process.env.GOOGLE_PLACES_API_KEY),
+  googlePlaceId: str(process.env.GOOGLE_PLACE_ID),
+  get googleReviewsAktivno(): boolean {
+    return !!(this.googlePlacesApiKey && this.googlePlaceId);
   },
   // Google Calendar: servisni račun s pravom pisanja u kalendar igraonice.
   googleCalendarId: str(process.env.GOOGLE_CALENDAR_ID),

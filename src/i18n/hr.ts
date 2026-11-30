@@ -118,6 +118,19 @@ export const hr = {
     zabava: { naslov: "Zabava za svaku dob", opis: "Animatori, igre i teme prilagođene dobi djece." },
     bezbriznost: { naslov: "Bezbrižnost za roditelje", opis: "Sve pripremamo i raspremamo mi — vi samo uživate." },
   },
+  recenzije: {
+    naslov: "Što kažu roditelji",
+    podnaslov: "Stvarne ocjene i dojmovi s Google profila Party Kidzone.",
+    googleOcjena: "Google ocjena",
+    naTemelju: "Na temelju",
+    recenzijaJednina: "recenzije",
+    recenzijaMnozina: "recenzija",
+    ostaviRecenziju: "Ostavi recenziju",
+    pogledajSve: "Sve recenzije na Googleu",
+    procitajVise: "Pročitaj više",
+    manje: "Prikaži manje",
+    prevuciHint: "Povuci prstom za više recenzija",
+  },
   // Kućni red — 10 zlatnih pravila (stranica /pravila).
   pravila: {
     naslov: "Pravila ponašanja",

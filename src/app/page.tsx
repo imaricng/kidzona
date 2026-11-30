@@ -8,7 +8,9 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
 import { StickyCta } from "@/components/StickyCta";
 import { FaqAccordion } from "@/components/FaqAccordion";
+import { GoogleOcjenaBadge, GoogleRecenzijeSekcija } from "@/components/GoogleRecenzije";
 import { JsonLd } from "@/components/JsonLd";
+import { dohvatiGoogleRecenzije } from "@/lib/google-reviews";
 import { lokalniISO } from "@/lib/slots";
 import { PaketKartica } from "@/components/PaketKartica";
 import { SectionNaslov } from "@/components/SectionNaslov";
@@ -63,8 +65,9 @@ const OBJAVE_STIL = [
 ];
 
 export default async function HomePage() {
-  const hr = getDict(await getLocale()); // `hr` = aktivni rječnik (HR ili EN)
-  const [sobe, opciPaketi, teme, zatvaranja] = await Promise.all([
+  const locale = await getLocale();
+  const hr = getDict(locale); // `hr` = aktivni rječnik (HR ili EN)
+  const [sobe, opciPaketi, teme, zatvaranja, googleRecenzije] = await Promise.all([
     prisma.room.findMany({
       where: { active: true },
       orderBy: { sortOrder: "asc" },
@@ -74,6 +77,7 @@ export default async function HomePage() {
     prisma.package.findMany({ where: { active: true, roomId: null }, orderBy: { sortOrder: "asc" } }),
     prisma.theme.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" }, include: { room: true } }),
     prisma.closedPeriod.findMany({ where: { endDate: { gte: lokalniISO(new Date()) } }, orderBy: { startDate: "asc" } }),
+    dohvatiGoogleRecenzije(locale),
   ]);
 
   return (
@@ -82,7 +86,12 @@ export default async function HomePage() {
       <main className="pb-24 md:pb-0">
         <JsonLd
           data={[
-            poslovanjeJsonLd(sobe, opciPaketi, zatvaranja.map((z) => ({ od: z.startDate, do: z.endDate }))),
+            poslovanjeJsonLd(
+              sobe,
+              opciPaketi,
+              zatvaranja.map((z) => ({ od: z.startDate, do: z.endDate })),
+              googleRecenzije,
+            ),
             faqJsonLd(hr.faq.pitanja),
           ]}
         />
@@ -94,7 +103,10 @@ export default async function HomePage() {
           />
           <div className="section relative grid items-center gap-12 pb-28 pt-12 md:grid-cols-2 md:pb-32 md:pt-16">
             <div>
-              <span className="chip bg-white/15 font-semibold text-white ring-1 ring-white/25">📍 {hr.proslave.oznaka}</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="chip bg-white/15 font-semibold text-white ring-1 ring-white/25">📍 {hr.proslave.oznaka}</span>
+                {googleRecenzije && <GoogleOcjenaBadge podaci={googleRecenzije} t={hr.recenzije} />}
+              </div>
               <h1 className="mt-5 font-display text-[2.6rem] font-bold leading-[1.05] sm:text-6xl">
                 {hr.hero.naslovDijelovi.map((dio, i) => (
                   <span key={i} className={`block ${i === 1 ? "-rotate-1 text-sun-400" : ""}`}>
@@ -352,6 +364,9 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* GOOGLE RECENZIJE */}
+        {googleRecenzije && <GoogleRecenzijeSekcija podaci={googleRecenzije} t={hr.recenzije} />}
 
         {/* FAQ */}
         <section id="faq" className="bg-white py-16">
