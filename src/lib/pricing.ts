@@ -43,6 +43,25 @@ export interface RezultatIzracuna {
 export const SPAJANJE_SOBE_CENTS = 5000; // 50,00 €
 /** Bazna cijena spajanja igraonica (cijena na dan 10.9.2026.). */
 export const BAZNA_SPAJANJE_SOBE_CENTS = 5000;
+/** Popust za Standard paket preko tjedna (ponedjeljak – četvrtak): -20,00 €. */
+export const POPUST_PREKO_TJEDNA_CENTS = 2000;
+
+/** Je li paket Standard (razina 2 ili naziv „Standard”). */
+export function jeStandardPaket(p: { tier?: number; name: string }): boolean {
+  return p.tier === 2 || p.name.trim().toLowerCase() === "standard";
+}
+
+/**
+ * Cijena paketa za zadani dan: Standard preko tjedna (pon–čet) snižen je za 20,00 €
+ * (Kids Play 200 → 180 €, Kids Challenge 220 → 200 €).
+ */
+export function cijenaPaketaZaDan(
+  p: { basePriceCents: number; tier?: number; name: string; cijenaPoDogovoru?: boolean },
+  prekoTjedna: boolean,
+): number {
+  if (!prekoTjedna || p.cijenaPoDogovoru || !jeStandardPaket(p)) return p.basePriceCents;
+  return Math.max(0, p.basePriceCents - POPUST_PREKO_TJEDNA_CENTS);
+}
 
 /**
  * Bazna cijena za prikaz (NN 132/2026): zapisana bazna ili, dok je nema,

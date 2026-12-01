@@ -14,14 +14,15 @@ export interface Termin {
 
 /**
  * Početci proslava po danu u tjednu (0 = nedjelja … 6 = subota).
- * Vikend (pet–ned): 14:00 i 17:00; ponedjeljak i srijeda: 17:00.
- * Basic i Standard traju 2 h, Premium 3 h. Kad je u 14:00 dvosatni paket
- * (14–16), ostaje sat vremena za čišćenje i provjetravanje prije 17:00.
+ * Vikend (pet–ned): 14:00 i 17:00 (svi paketi); ponedjeljak – četvrtak: 17:00
+ * (samo Standard paket po sniženoj cijeni).
  */
 export const POCETCI_PO_DANU: Record<number, string[]> = {
   0: ["14:00", "17:00"],
   1: ["17:00"],
+  2: ["17:00"],
   3: ["17:00"],
+  4: ["17:00"],
   5: ["14:00", "17:00"],
   6: ["14:00", "17:00"],
 };
@@ -91,6 +92,12 @@ export function pocetciZaDatum(dateISO: string): string[] {
 
 export function druzionicaZaDatum(dateISO: string): { od: string; do: string }[] {
   return druzionicaZaDan(danUTjednu(dateISO));
+}
+
+/** Je li datum preko tjedna (ponedjeljak – četvrtak)? Tada je dostupan samo Standard paket po sniženoj cijeni. */
+export function jePrekoTjedna(dateISO: string): boolean {
+  const d = danUTjednu(dateISO);
+  return d >= 1 && d <= 4;
 }
 
 export function jeDozvoljenPocetak(dateISO: string, start: string): boolean {

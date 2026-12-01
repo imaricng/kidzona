@@ -15,7 +15,7 @@
  */
 import { prisma } from "@/lib/prisma";
 import { formatEurBroj } from "@/lib/format";
-import { bazna } from "@/lib/pricing";
+import { bazna, cijenaPaketaZaDan, jeStandardPaket } from "@/lib/pricing";
 import { trajanjeSati } from "@/lib/slots";
 import { DNEVNA_IGRA_POLA_SATA_CENTS, DNEVNA_IGRA_SAT_CENTS, DNEVNA_IGRA_TOLERANCIJA_MIN } from "@/lib/dnevna-igra";
 
@@ -75,6 +75,16 @@ export function stavkeIzKataloga(paketi: PaketZaCjenik[], dodaci: DodatakZaCjeni
       baznaCents: bazna(p.basePriceCents, p.baznaCijenaCents),
       akcija: false,
     });
+    if (jeStandardPaket(p)) {
+      const tjedanCents = cijenaPaketaZaDan(p, true);
+      stavke.push({
+        grupa,
+        naziv: `Rođendanska proslava, paket ${p.name}, ${soba} — preko tjedna pon–čet (do ${p.maxChildren} djece, ${trajanjeSati(p.durationMin)})`,
+        cijenaCents: tjedanCents,
+        baznaCents: tjedanCents,
+        akcija: false,
+      });
+    }
     if (p.perChildCents > 0) {
       stavke.push({
         grupa,

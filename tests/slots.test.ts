@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   jeDozvoljenPocetak,
+  jePrekoTjedna,
   krajTermina,
   lokalniISO,
   pocetciZaDatum,
@@ -53,18 +54,19 @@ describe("raspored po danima", () => {
     expect(pocetciZaDatum("2026-09-12")).toEqual(["14:00", "17:00"]); // subota
     expect(pocetciZaDatum("2026-09-13")).toEqual(["14:00", "17:00"]); // nedjelja
   });
-  it("ponedjeljak i srijeda imaju samo 17:00", () => {
-    expect(pocetciZaDatum("2026-09-14")).toEqual(["17:00"]);
-    expect(pocetciZaDatum("2026-09-16")).toEqual(["17:00"]);
+  it("ponedjeljak – četvrtak imaju samo 17:00", () => {
+    expect(pocetciZaDatum("2026-09-14")).toEqual(["17:00"]); // ponedjeljak
+    expect(pocetciZaDatum("2026-09-15")).toEqual(["17:00"]); // utorak
+    expect(pocetciZaDatum("2026-09-16")).toEqual(["17:00"]); // srijeda
+    expect(pocetciZaDatum("2026-09-10")).toEqual(["17:00"]); // četvrtak
     expect(jeDozvoljenPocetak("2026-09-14", "14:00")).toBe(false);
-  });
-  it("utorkom i četvrtkom nema proslava (družionica)", () => {
-    expect(pocetciZaDatum("2026-09-15")).toEqual([]);
-    expect(pocetciZaDatum("2026-09-10")).toEqual([]);
+    expect(jePrekoTjedna("2026-09-14")).toBe(true);
+    expect(jePrekoTjedna("2026-09-10")).toBe(true);
+    expect(jePrekoTjedna("2026-09-11")).toBe(false); // petak
+    expect(jePrekoTjedna("2026-09-12")).toBe(false); // subota
   });
   it("pronalazi prvi sljedeći dan s terminima", () => {
-    expect(sljedeciDatumSTerminima("2026-09-10")).toBe("2026-09-11");
-    expect(sljedeciDatumSTerminima("2026-09-15")).toBe("2026-09-16");
+    expect(sljedeciDatumSTerminima("2026-09-10")).toBe("2026-09-10");
     expect(sljedeciDatumSTerminima("2026-09-12")).toBe("2026-09-12");
   });
   it("lokalni datum ne pomiče dan kao toISOString", () => {

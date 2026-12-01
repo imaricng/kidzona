@@ -21,12 +21,12 @@ describe("zatvaranjeZaDatum", () => {
 
 describe("prviOtvoreniDatum", () => {
   it("bez zatvaranja vraća prvi dan s terminima po rasporedu", () => {
-    expect(prviOtvoreniDatum("2026-10-01", [])).toBe("2026-10-02");
+    expect(prviOtvoreniDatum("2026-10-01", [])).toBe("2026-10-01");
   });
 
-  it("preskače razdoblje zatvaranja i dane bez termina", () => {
-    // Nakon 5. 10.: utorak 6. nema termina, srijeda 7. ima 17:00.
-    expect(prviOtvoreniDatum("2026-10-01", [godisnji])).toBe("2026-10-07");
+  it("preskače razdoblje zatvaranja i vraća prvi slobodan dan", () => {
+    // Nakon 5. 10.: utorak 6. ima 17:00 (Standard preko tjedna).
+    expect(prviOtvoreniDatum("2026-10-01", [godisnji])).toBe("2026-10-06");
   });
 
   it("preskače više uzastopnih razdoblja", () => {
@@ -34,7 +34,7 @@ describe("prviOtvoreniDatum", () => {
       { od: "2026-10-02", do: "2026-10-04", razlog: "Praznik" },
       { od: "2026-10-05", do: "2026-10-07", razlog: "Uređenje" },
     ];
-    expect(prviOtvoreniDatum("2026-10-02", zatvaranja)).toBe("2026-10-09");
+    expect(prviOtvoreniDatum("2026-10-02", zatvaranja)).toBe("2026-10-08");
   });
 });
 

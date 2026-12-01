@@ -78,6 +78,7 @@ export const en = {
     poDogovoru: "Price on request",
     poDogovoruNapomena: "we agree the price based on your wishes",
     bazna: "Base price",
+    prekoTjednaCijena: "Mon – Thu",
     cjenik: "Price list",
   },
   termini: {
@@ -90,8 +91,8 @@ export const en = {
     },
     tjedan: {
       naslov: "Weekdays",
-      dani: "Monday and Wednesday",
-      stavke: ["17:00 – 19:00 (Basic and Standard)", "17:00 – 20:00 (Premium)"],
+      dani: "Monday – Thursday",
+      stavke: ["17:00 – 19:00 (Standard package only, discounted -20.00 €)"],
     },
     druzionica: {
       naslov: "Open play room",
@@ -212,7 +213,8 @@ export const en = {
     slobodno: "Available",
     maloMjesta: "Few spots left",
     popunjeno: "Full",
-    rasporedNapomena: "Parties run Friday to Sunday at 14:00 and 17:00, and on Mondays and Wednesdays at 17:00.",
+    rasporedNapomena: "Parties run Friday to Sunday at 14:00 and 17:00 (all packages), and Monday to Thursday at 17:00 (Standard package only at a discounted price).",
+    samoStandardTjedan: "Monday to Thursday, only the Standard package is available at a discounted price (-20.00 €).",
     nemaTermina: "There are no party slots on this day.",
     prviSlobodanDan: "Show the next day with available slots",
     druzionica: "Open play (drop-in)",

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Rjecnik } from "@/i18n/hr";
 import { formatEur } from "@/lib/format";
-import { bazna } from "@/lib/pricing";
+import { bazna, cijenaPaketaZaDan, jeStandardPaket } from "@/lib/pricing";
 import { trajanjeSati } from "@/lib/slots";
 import { Ikona } from "@/components/Decor";
 
@@ -53,6 +53,11 @@ export function PaketKartica({ paket: p, indeks, t }: { paket: PaketKarticaPodac
         <li className="chip bg-berry-50 !text-xs text-berry-700">
           {t.paketi.doBroj} {p.maxChildren} {t.paketi.odDjece} · {t.paketi.slavljenikGratis}
         </li>
+        {!p.cijenaPoDogovoru && jeStandardPaket(p) && (
+          <li className="chip bg-mint-500/15 !text-xs font-bold text-mint-600">
+            ✨ {t.paketi.prekoTjednaCijena}: {formatEur(cijenaPaketaZaDan(p, true))}
+          </li>
+        )}
         {p.perChildCents > 0 && !p.cijenaPoDogovoru && (
           <li className="chip bg-sun-100 !text-xs text-brand-900">
             +{formatEur(p.perChildCents)} {t.paketi.poDodatnomDjetetu} ({t.paketi.bazna.toLowerCase()} {formatEur(bazna(p.perChildCents, p.baznaNadoplataCents))})

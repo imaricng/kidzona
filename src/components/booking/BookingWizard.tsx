@@ -5,8 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { hr, brojDjece } from "@/i18n/hr";
 import { formatEur, formatDatumDugi } from "@/lib/format";
-import { bazna, izracunajCijenu, paketDrugeSobe } from "@/lib/pricing";
-import { druzionicaZaDatum, krajTermina, lokalniISO, pocetciZaDatum, trajanjeSati } from "@/lib/slots";
+import { bazna, cijenaPaketaZaDan, izracunajCijenu, jeStandardPaket, paketDrugeSobe } from "@/lib/pricing";
+import { druzionicaZaDatum, jePrekoTjedna, krajTermina, lokalniISO, pocetciZaDatum, trajanjeSati } from "@/lib/slots";
 import { prviOtvoreniDatum, rasponDatuma, zatvaranjeZaDatum, type Zatvaranje } from "@/lib/zatvaranja";
 import { DatumPolje } from "@/components/DatumPolje";
 
@@ -144,10 +144,20 @@ export function BookingWizard({
       .map(([durationMin, nazivi]) => ({ durationMin, nazivi: [...nazivi] }));
   }, [katalog.packages]);
 
-  // Paket mora pripadati odabranoj igraonici
+  const prekoTjedna = useMemo(() => jePrekoTjedna(datum), [datum]);
+
+  // Paket mora pripadati odabranoj igraonici, a preko tjedna (pon–čet) dopušten je samo Standard paket.
   useEffect(() => {
-    if (paket && roomId && paket.roomId !== null && paket.roomId !== roomId) setPackageId("");
-  }, [roomId, paket]);
+    if (!paket) return;
+    if (roomId && paket.roomId !== null && paket.roomId !== roomId) {
+      setPackageId("");
+      return;
+    }
+    if (prekoTjedna && !jeStandardPaket(paket)) {
+      const standard = katalog.packages.find((p) => (p.roomId === null || p.roomId === roomId) && jeStandardPaket(p));
+      setPackageId(standard?.id ?? "");
+    }
+  }, [roomId, paket, prekoTjedna, katalog.packages]);
 
   // Teme se nude po igraonicama (npr. Frozen samo u Kids Playu).
   const temeSobe = useMemo(
@@ -178,20 +188,22 @@ export function BookingWizard({
   // Okvirna cijena (mjerodavnu računa poslužitelj) — bez nadoplate za dodatnu djecu (rješava se uživo)
   const izracun = useMemo(() => {
     if (!paket) return null;
+    const cijenaPaketa = cijenaPaketaZaDan(paket, prekoTjedna);
+    const cijenaDrugog = drugiPaket ? cijenaPaketaZaDan(drugiPaket, prekoTjedna) : undefined;
     return izracunajCijenu({
       paket: {
         name: paket.name,
-        basePriceCents: paket.basePriceCents,
+        basePriceCents: cijenaPaketa,
       },
       brojDjece: numChildren,
       dodaci: katalog.addons.map((a) => ({ id: a.id, priceCents: a.priceCents, unit: a.unit })),
       odabrani: Object.entries(dodaci).map(([id, quantity]) => ({ id, quantity })),
       spojeneSobe: !!secondRoomId,
-      spajanjeSobeCents: drugiPaket?.basePriceCents,
+      spajanjeSobeCents: cijenaDrugog,
       spajanjeSobeNaziv: drugiPaket && drugaSoba ? `Spajanje: ${drugaSoba.name} (${drugiPaket.name})` : undefined,
       depositPercent: katalog.depositPercent,
     });
-  }, [paket, numChildren, dodaci, secondRoomId, drugiPaket, drugaSoba, katalog]);
+  }, [paket, prekoTjedna, numChildren, dodaci, secondRoomId, drugiPaket, drugaSoba, katalog]);
 
   // Validacija po koraku
   function mozeDalje(): boolean {
@@ -299,6 +311,7 @@ export function BookingWizard({
               packageId={packageId}
               setPackageId={setPackageId}
               start={odabraniStart}
+              prekoTjedna={prekoTjedna}
             />
           )}
           {korak === 2 && paket && (
@@ -466,12 +479,12 @@ function KorakTermin({
 
 // --- Korak 2: igraonica + paket --------------------------------------
 function KorakSoba({
-  sobe, sviPaketi, roomId, setRoomId, secondRoomId, setSecondRoomId, paketiSobe, packageId, setPackageId, start,
+  sobe, sviPaketi, roomId, setRoomId, secondRoomId, setSecondRoomId, paketiSobe, packageId, setPackageId, start, prekoTjedna,
 }: {
   sobe: Katalog["rooms"]; sviPaketi: Paket[]; roomId: string; setRoomId: (id: string) => void;
   secondRoomId: string | null; setSecondRoomId: (id: string | null) => void;
   paketiSobe: (roomId: string) => Paket[]; packageId: string; setPackageId: (id: string) => void;
-  start: string | null;
+  start: string | null; prekoTjedna: boolean;
 }) {
   const odabranaSoba = sobe.find((r) => r.id === roomId);
   const mogućeSpojiti = odabranaSoba
@@ -480,6 +493,9 @@ function KorakSoba({
   const odabraniPaket = sviPaketi.find((p) => p.id === packageId) ?? null;
   const drugaZaSpajanje = mogućeSpojiti[0] ?? null;
   const paketDruge = odabraniPaket && drugaZaSpajanje ? paketDrugeSobe(odabraniPaket, drugaZaSpajanje.id, sviPaketi) : null;
+  const dostupniPaketi = odabranaSoba
+    ? paketiSobe(odabranaSoba.id).filter((p) => !prekoTjedna || jeStandardPaket(p))
+    : [];
 
   return (
     <div className="space-y-6">
@@ -517,7 +533,7 @@ function KorakSoba({
               {hr.booking.spojiSobe}{" "}
               <span className="text-ink-500">
                 {paketDruge
-                  ? `(+${formatEur(paketDruge.basePriceCents)} · ${drugaZaSpajanje.name} ${paketDruge.name})`
+                  ? `(+${formatEur(cijenaPaketaZaDan(paketDruge, prekoTjedna))} · ${drugaZaSpajanje.name} ${paketDruge.name})`
                   : `(cijena odgovarajućeg paketa u igraonici ${drugaZaSpajanje.name})`}
               </span>
             </span>
@@ -527,27 +543,41 @@ function KorakSoba({
 
       <div className="card">
         <h3 className="font-semibold text-ink-800">{hr.paketi.naslov}</h3>
+        {prekoTjedna && (
+          <p className="mt-2 rounded-2xl bg-mint-500/15 px-3.5 py-2 text-xs font-semibold text-mint-600">
+            ✨ {hr.booking.samoStandardTjedan}
+          </p>
+        )}
         {!odabranaSoba ? (
           <p className="mt-3 text-sm text-ink-400">{hr.booking.najprijeSoba}</p>
         ) : (
           <div className="mt-3 grid gap-3 md:grid-cols-2">
-            {paketiSobe(odabranaSoba.id).map((p) => (
+            {dostupniPaketi.map((p) => {
+              const cijena = cijenaPaketaZaDan(p, prekoTjedna);
+              const snizeno = !p.cijenaPoDogovoru && cijena < p.basePriceCents;
+              return (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => setPackageId(p.id)}
                 className={`flex flex-col rounded-2xl border p-4 text-left transition ${packageId === p.id ? "border-brand-500 bg-brand-50 ring-2 ring-brand-300" : "border-ink-200 hover:border-brand-300"}`}
               >
-                {p.popular && <span className="chip mb-2 w-fit bg-sun-400 text-xs font-bold text-brand-900">★ {hr.paketi.popularno}</span>}
+                <span className="flex flex-wrap gap-1.5">
+                  {p.popular && <span className="chip mb-2 w-fit bg-sun-400 text-xs font-bold text-brand-900">★ {hr.paketi.popularno}</span>}
+                  {snizeno && <span className="chip mb-2 w-fit bg-mint-500/15 text-xs font-bold text-mint-600">✨ {hr.paketi.prekoTjednaCijena} -20 €</span>}
+                </span>
                 <span className="flex items-baseline justify-between gap-2">
                   <span className="font-bold text-ink-900">{p.name}</span>
-                  <span className="font-display text-lg font-bold text-brand-600">
-                    {p.cijenaPoDogovoru ? hr.paketi.poDogovoru : formatEur(p.basePriceCents)}
+                  <span className="flex items-baseline gap-1.5">
+                    {snizeno && <span className="text-xs text-ink-400 line-through">{formatEur(p.basePriceCents)}</span>}
+                    <span className="font-display text-lg font-bold text-brand-600">
+                      {p.cijenaPoDogovoru ? hr.paketi.poDogovoru : formatEur(cijena)}
+                    </span>
                   </span>
                 </span>
                 {!p.cijenaPoDogovoru && (
                   <span className="text-right text-xs text-ink-400">
-                    {hr.paketi.bazna}: {formatEur(bazna(p.basePriceCents, p.baznaCijenaCents))}
+                    {hr.paketi.bazna}: {formatEur(snizeno ? cijena : bazna(p.basePriceCents, p.baznaCijenaCents))}
                     {p.perChildCents > 0 ? ` · ${hr.paketi.poDodatnomDjetetu}: ${formatEur(bazna(p.perChildCents, p.baznaNadoplataCents))}` : ""}
                   </span>
                 )}
@@ -564,7 +594,8 @@ function KorakSoba({
                   </ul>
                 )}
               </button>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

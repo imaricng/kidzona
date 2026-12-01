@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { izracunajCijenu, paketDrugeSobe, SPAJANJE_SOBE_CENTS } from "../src/lib/pricing";
+import { cijenaPaketaZaDan, izracunajCijenu, jeStandardPaket, paketDrugeSobe, SPAJANJE_SOBE_CENTS } from "../src/lib/pricing";
 
 const paket = { name: "Standard", basePriceCents: 22000 }; // fiksna cijena paketa
 const dodaci = [
@@ -62,6 +62,18 @@ describe("izracunajCijenu", () => {
     expect(paketDrugeSobe(svi[1], "challenge", svi)?.basePriceCents).toBe(22000);
     expect(paketDrugeSobe(svi[2], "play", svi)?.basePriceCents).toBe(15000);
     expect(paketDrugeSobe(svi[0], null, svi)).toBeNull();
+  });
+
+  it("cijenaPaketaZaDan snižava samo Standard paket preko tjedna za 20 €", () => {
+    const playStd = { name: "Standard", tier: 2, basePriceCents: 20000 };
+    const challengeStd = { name: "Standard", tier: 2, basePriceCents: 22000 };
+    const basic = { name: "Basic", tier: 1, basePriceCents: 15000 };
+    expect(jeStandardPaket(playStd)).toBe(true);
+    expect(jeStandardPaket(basic)).toBe(false);
+    expect(cijenaPaketaZaDan(playStd, true)).toBe(18000);
+    expect(cijenaPaketaZaDan(challengeStd, true)).toBe(20000);
+    expect(cijenaPaketaZaDan(playStd, false)).toBe(20000);
+    expect(cijenaPaketaZaDan(basic, true)).toBe(15000);
   });
 
   it("ispravno računa akontaciju i ostatak", () => {

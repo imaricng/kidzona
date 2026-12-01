@@ -12,12 +12,12 @@ import { pozdrav } from "@/lib/nepotpuno";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
-import { izracunajCijenu, paketDrugeSobe } from "@/lib/pricing";
+import { cijenaPaketaZaDan, izracunajCijenu, jeStandardPaket, paketDrugeSobe } from "@/lib/pricing";
 import { sastaviNapomene } from "@/lib/napomene";
 import { pozivnicaUrl } from "@/lib/pozivnica";
 import { retciPozivnice } from "@/lib/pozivnica-tekst";
 import { predlozakZaProslavu } from "@/lib/pozivnica-predlosci";
-import { jeDozvoljenPocetak, krajTermina, lokalniISO, preklapaSe, type Termin } from "@/lib/slots";
+import { jeDozvoljenPocetak, jePrekoTjedna, krajTermina, lokalniISO, preklapaSe, type Termin } from "@/lib/slots";
 import { naslovDogadjaja, upisiProslavuUKalendar, ukloniProslavuIzKalendara } from "@/lib/kalendar";
 import { kodRezervacije, qrToken, brojRacuna } from "@/lib/codes";
 import { getPaymentService } from "@/lib/payments";
@@ -355,6 +355,10 @@ export async function posaljiUpit(input: UpitInput): Promise<RezervacijaSPovezan
       `Na odabrani datum ne radimo (${zatvoreno.reason}, ${rasponDatuma({ od: zatvoreno.startDate, do: zatvoreno.endDate })}). Odaberite drugi datum.`,
     );
   }
+  const prekoTjedna = jePrekoTjedna(input.dateISO);
+  if (prekoTjedna && !jeStandardPaket(paket)) {
+    throw new NeispravnaRezervacijaError("Od ponedjeljka do četvrtka moguće je rezervirati samo Standard paket.");
+  }
   const [dodaciKatalog, paketiDrugeSobe] = await Promise.all([
     prisma.addOn.findMany({ where: { active: true } }),
     input.secondRoomId
@@ -363,12 +367,12 @@ export async function posaljiUpit(input: UpitInput): Promise<RezervacijaSPovezan
   ]);
   const drugiPaket = paketDrugeSobe(paket, input.secondRoomId, paketiDrugeSobe);
   const izracun = izracunajCijenu({
-    paket: { name: paket.name, basePriceCents: paket.basePriceCents },
+    paket: { name: paket.name, basePriceCents: cijenaPaketaZaDan(paket, prekoTjedna) },
     brojDjece: input.numChildren,
     dodaci: dodaciKatalog.map((d) => ({ id: d.id, priceCents: d.priceCents, unit: d.unit as "per_child" | "flat" })),
     odabrani: input.dodaci,
     spojeneSobe: !!input.secondRoomId,
-    spajanjeSobeCents: drugiPaket?.basePriceCents,
+    spajanjeSobeCents: drugiPaket ? cijenaPaketaZaDan(drugiPaket, prekoTjedna) : undefined,
     depositPercent: env.depositPercent,
   });
   const datum = new Date(`${input.dateISO}T00:00:00`);
@@ -592,17 +596,18 @@ export async function urediRezervaciju(code: string, input: PodaciRezervacije): 
   if (STATUSI_ZAUZIMAJU_TERMIN.includes(postojeca.status) && (await imaPreklapanje(datum, termin, roomIds, postojeca.id))) {
     throw new TerminZauzetError();
   }
+  const prekoTjedna = jePrekoTjedna(input.dateISO);
   const paketiDrugeSobe = secondRoomId
     ? await prisma.package.findMany({ where: { active: true, roomId: secondRoomId } })
     : [];
   const drugiPaket = paketDrugeSobe(paket, secondRoomId, paketiDrugeSobe);
   const izracun = izracunajCijenu({
-    paket: { name: paket.name, basePriceCents: paket.basePriceCents },
+    paket: { name: paket.name, basePriceCents: cijenaPaketaZaDan(paket, prekoTjedna) },
     brojDjece: input.numChildren,
     dodaci: postojeca.addOns.map((a) => ({ id: a.addOnId, priceCents: a.unitPriceCents, unit: a.addOn.unit as "per_child" | "flat" })),
     odabrani: postojeca.addOns.map((a) => ({ id: a.addOnId, quantity: a.quantity })),
     spojeneSobe: !!secondRoomId,
-    spajanjeSobeCents: drugiPaket?.basePriceCents,
+    spajanjeSobeCents: drugiPaket ? cijenaPaketaZaDan(drugiPaket, prekoTjedna) : undefined,
     depositPercent: env.depositPercent,
   });
 

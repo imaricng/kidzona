@@ -118,10 +118,10 @@ describe("izracunajDostupnost", () => {
     expect(res.slobodan).toBe(false);
     expect(res.prijedlozi.every((p) => p.dateISO >= "2026-09-12")).toBe(true);
     expect(res.prijedlozi.some((p) => p.dateISO === "2026-09-13")).toBe(false);
-    // Prvi je subota 17:00, drugi ponedjeljak 17:00 (utorak nema termina), treći srijeda 17:00
+    // Prvi je subota 17:00, drugi ponedjeljak 17:00, treći utorak 17:00
     expect(res.prijedlozi[0]).toMatchObject({ dateISO: "2026-09-12", slotStart: "17:00" });
     expect(res.prijedlozi[1]).toMatchObject({ dateISO: "2026-09-14", slotStart: "17:00" });
-    expect(res.prijedlozi[2]).toMatchObject({ dateISO: "2026-09-16", slotStart: "17:00" });
+    expect(res.prijedlozi[2]).toMatchObject({ dateISO: "2026-09-15", slotStart: "17:00" });
   });
 
   it("označava termin zauzetim kad je igraonica zatvorena na traženi datum", () => {
@@ -152,7 +152,7 @@ describe("izracunajDostupnost", () => {
     const res = izracunajDostupnost(UPIT_PLAY_SUB_14, zauzeti, [], { danasISO: DANAS });
     expect(res.slobodan).toBe(false);
     expect(res.prijedlozi.length).toBeGreaterThan(0);
-    // Najbliži izvan ±2 dana su srijeda 2026-09-09 (-3 dana) i srijeda 2026-09-16 (+4 dana)
-    expect(res.prijedlozi[0].dateISO).toBe("2026-09-09");
+    // Najbliži izvan zauzetih dana je četvrtak 2026-09-10 (-2 dana)
+    expect(res.prijedlozi[0].dateISO).toBe("2026-09-10");
   });
 });

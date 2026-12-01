@@ -80,6 +80,7 @@ export const hr = {
     poDogovoru: "Po dogovoru",
     poDogovoruNapomena: "cijenu dogovaramo prema vašim željama",
     bazna: "Bazna cijena",
+    prekoTjednaCijena: "Pon – čet",
     cjenik: "Cjenik usluga",
   },
   // Raspored za posjetitelje — mora odgovarati rasporedu u `src/lib/slots.ts`.
@@ -93,8 +94,8 @@ export const hr = {
     },
     tjedan: {
       naslov: "Preko tjedna",
-      dani: "Ponedjeljak i srijeda",
-      stavke: ["17:00 – 19:00 (Basic i Standard)", "17:00 – 20:00 (Premium)"],
+      dani: "Ponedjeljak – četvrtak",
+      stavke: ["17:00 – 19:00 (samo Standard paket, snižena cijena -20,00 €)"],
     },
     druzionica: {
       naslov: "Slobodna igraonica / Družionica",
@@ -218,7 +219,8 @@ export const hr = {
     slobodno: "Slobodno",
     maloMjesta: "Malo mjesta",
     popunjeno: "Popunjeno",
-    rasporedNapomena: "Proslave su petkom, subotom i nedjeljom u 14:00 i 17:00 te ponedjeljkom i srijedom u 17:00.",
+    rasporedNapomena: "Proslave su petkom, subotom i nedjeljom u 14:00 i 17:00 (svi paketi), a od ponedjeljka do četvrtka u 17:00 (samo Standard paket po sniženoj cijeni).",
+    samoStandardTjedan: "Od ponedjeljka do četvrtka dostupan je samo Standard paket po sniženoj cijeni (-20,00 €).",
     nemaTermina: "Tim danom nema termina za proslave.",
     prviSlobodanDan: "Prikaži prvi sljedeći dan s terminima",
     druzionica: "Družionica (slobodna igra)",
