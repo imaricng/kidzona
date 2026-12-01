@@ -58,7 +58,28 @@ export interface IzracunInput {
   dodaci: DodatakCijena[]; // katalog dostupnih dodataka
   odabrani: OdabraniDodatak[];
   spojeneSobe?: boolean;
+  /** Cijena odgovarajućeg paketa druge igraonice kod spajanja soba (zadano SPAJANJE_SOBE_CENTS). */
+  spajanjeSobeCents?: number;
+  spajanjeSobeNaziv?: string;
   depositPercent: number; // npr. 30
+}
+
+/**
+ * Pronalazi odgovarajući paket u drugoj igraonici za spajanje soba:
+ * prvo po istoj razini (`tier`), zatim po istom nazivu (npr. Standard → Standard).
+ */
+export function paketDrugeSobe<T extends { roomId: string | null; tier: number; name: string }>(
+  odabrani: Pick<T, "tier" | "name">,
+  secondRoomId: string | null | undefined,
+  sviPaketi: T[],
+): T | null {
+  if (!secondRoomId) return null;
+  const uDrugoj = sviPaketi.filter((p) => p.roomId === secondRoomId);
+  return (
+    uDrugoj.find((p) => p.tier === odabrani.tier) ??
+    uDrugoj.find((p) => p.name.trim().toLowerCase() === odabrani.name.trim().toLowerCase()) ??
+    null
+  );
 }
 
 export function izracunajCijenu(input: IzracunInput): RezultatIzracuna {
@@ -91,10 +112,13 @@ export function izracunajCijenu(input: IzracunInput): RezultatIzracuna {
     stavke.push({ naziv: nazivDodatka(d, sel.quantity, brojDjece), iznosCents: iznos });
   }
 
-  // Spajanje soba
-  const spajanjeSobeCents = spojeneSobe ? SPAJANJE_SOBE_CENTS : 0;
+  // Spajanje soba: ako je zadana cijena odgovarajućeg paketa druge igraonice, koristi se ona.
+  const spajanjeSobeCents = spojeneSobe ? (input.spajanjeSobeCents ?? SPAJANJE_SOBE_CENTS) : 0;
   if (spajanjeSobeCents > 0) {
-    stavke.push({ naziv: "Spajanje druge igraonice", iznosCents: spajanjeSobeCents });
+    stavke.push({
+      naziv: input.spajanjeSobeNaziv ?? "Spajanje druge igraonice",
+      iznosCents: spajanjeSobeCents,
+    });
   }
 
   const totalCents = paketCents + nadoplataCents + dodaciCents + spajanjeSobeCents;

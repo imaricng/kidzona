@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { izracunajCijenu, SPAJANJE_SOBE_CENTS } from "../src/lib/pricing";
+import { izracunajCijenu, paketDrugeSobe, SPAJANJE_SOBE_CENTS } from "../src/lib/pricing";
 
 const paket = { name: "Standard", basePriceCents: 22000 }; // fiksna cijena paketa
 const dodaci = [
@@ -32,10 +32,36 @@ describe("izracunajCijenu", () => {
     expect(r.totalCents).toBe(22000 + 6600);
   });
 
-  it("dodaje doplatu za spajanje soba", () => {
+  it("dodaje doplatu za spajanje soba (zadano ili cijenu odgovarajućeg paketa druge sobe)", () => {
     const r = izracunajCijenu({ paket, brojDjece: 8, dodaci, odabrani: [], spojeneSobe: true, depositPercent: 30 });
     expect(r.spajanjeSobeCents).toBe(SPAJANJE_SOBE_CENTS);
     expect(r.totalCents).toBe(22000 + SPAJANJE_SOBE_CENTS);
+
+    // Standard u Kids Play (200 €) + Standard u Kids Challenge (220 €) = 420 €
+    const rSpojeno = izracunajCijenu({
+      paket: { name: "Standard", basePriceCents: 20000 },
+      brojDjece: 20,
+      dodaci,
+      odabrani: [],
+      spojeneSobe: true,
+      spajanjeSobeCents: 22000,
+      spajanjeSobeNaziv: "Spajanje: Kids Challenge (Standard)",
+      depositPercent: 30,
+    });
+    expect(rSpojeno.spajanjeSobeCents).toBe(22000);
+    expect(rSpojeno.totalCents).toBe(42000);
+  });
+
+  it("paketDrugeSobe pronalazi isti tier u drugoj igraonici", () => {
+    const svi = [
+      { id: "p1", roomId: "play", tier: 1, name: "Basic", basePriceCents: 15000 },
+      { id: "p2", roomId: "play", tier: 2, name: "Standard", basePriceCents: 20000 },
+      { id: "c1", roomId: "challenge", tier: 1, name: "Basic", basePriceCents: 16000 },
+      { id: "c2", roomId: "challenge", tier: 2, name: "Standard", basePriceCents: 22000 },
+    ];
+    expect(paketDrugeSobe(svi[1], "challenge", svi)?.basePriceCents).toBe(22000);
+    expect(paketDrugeSobe(svi[2], "play", svi)?.basePriceCents).toBe(15000);
+    expect(paketDrugeSobe(svi[0], null, svi)).toBeNull();
   });
 
   it("ispravno računa akontaciju i ostatak", () => {

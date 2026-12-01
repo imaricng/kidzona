@@ -59,6 +59,7 @@ export default async function RezervacijaPage({
       id: p.id,
       name: p.name,
       slug: p.slug,
+      tier: p.tier,
       roomId: p.roomId,
       basePriceCents: p.basePriceCents,
       perChildCents: p.perChildCents,

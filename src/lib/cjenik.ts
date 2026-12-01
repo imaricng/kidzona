@@ -15,7 +15,7 @@
  */
 import { prisma } from "@/lib/prisma";
 import { formatEurBroj } from "@/lib/format";
-import { BAZNA_SPAJANJE_SOBE_CENTS, SPAJANJE_SOBE_CENTS, bazna } from "@/lib/pricing";
+import { bazna } from "@/lib/pricing";
 import { trajanjeSati } from "@/lib/slots";
 import { DNEVNA_IGRA_POLA_SATA_CENTS, DNEVNA_IGRA_SAT_CENTS, DNEVNA_IGRA_TOLERANCIJA_MIN } from "@/lib/dnevna-igra";
 
@@ -85,7 +85,6 @@ export function stavkeIzKataloga(paketi: PaketZaCjenik[], dodaci: DodatakZaCjeni
       });
     }
   }
-  stavke.push({ grupa: GRUPA_DODACI, naziv: "Spajanje dviju igraonica", cijenaCents: SPAJANJE_SOBE_CENTS, baznaCents: BAZNA_SPAJANJE_SOBE_CENTS, akcija: false });
   for (const d of dodaci) {
     stavke.push({
       grupa: GRUPA_DODACI,

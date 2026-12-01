@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { hr, brojDjece } from "@/i18n/hr";
 import { formatEur, formatDatumDugi } from "@/lib/format";
-import { bazna, BAZNA_SPAJANJE_SOBE_CENTS, izracunajCijenu, SPAJANJE_SOBE_CENTS } from "@/lib/pricing";
+import { bazna, izracunajCijenu, paketDrugeSobe } from "@/lib/pricing";
 import { druzionicaZaDatum, krajTermina, lokalniISO, pocetciZaDatum, trajanjeSati } from "@/lib/slots";
 import { prviOtvoreniDatum, rasponDatuma, zatvaranjeZaDatum, type Zatvaranje } from "@/lib/zatvaranja";
 import { DatumPolje } from "@/components/DatumPolje";
@@ -14,7 +14,7 @@ import { DatumPolje } from "@/components/DatumPolje";
 export interface Katalog {
   rooms: { id: string; name: string; description: string; minChildren: number; maxChildren: number; color: string; mergeableWith: string[] }[];
   packages: {
-    id: string; name: string; slug: string; roomId: string | null; basePriceCents: number; perChildCents: number; baznaCijenaCents: number | null; baznaNadoplataCents: number | null;
+    id: string; name: string; slug: string; tier: number; roomId: string | null; basePriceCents: number; perChildCents: number; baznaCijenaCents: number | null; baznaNadoplataCents: number | null;
     includedItems: string[]; minChildren: number; maxChildren: number; durationMin: number; popular: boolean; description: string;
     cijenaPoDogovoru: boolean;
   }[];
@@ -165,6 +165,16 @@ export function BookingWizard({
     setNumChildren((n) => Math.max(paket.minChildren, rucnoDjece ? n : paket.maxChildren));
   }, [paket, rucnoDjece]);
 
+  // Odgovarajući paket u drugoj igraonici kad korisnik spoji obje sobe (npr. Standard → Standard).
+  const drugiPaket = useMemo(
+    () => (paket && secondRoomId ? paketDrugeSobe(paket, secondRoomId, katalog.packages) : null),
+    [paket, secondRoomId, katalog.packages],
+  );
+  const drugaSoba = useMemo(
+    () => (secondRoomId ? katalog.rooms.find((r) => r.id === secondRoomId) ?? null : null),
+    [secondRoomId, katalog.rooms],
+  );
+
   // Okvirna cijena (mjerodavnu računa poslužitelj) — bez nadoplate za dodatnu djecu (rješava se uživo)
   const izracun = useMemo(() => {
     if (!paket) return null;
@@ -177,9 +187,11 @@ export function BookingWizard({
       dodaci: katalog.addons.map((a) => ({ id: a.id, priceCents: a.priceCents, unit: a.unit })),
       odabrani: Object.entries(dodaci).map(([id, quantity]) => ({ id, quantity })),
       spojeneSobe: !!secondRoomId,
+      spajanjeSobeCents: drugiPaket?.basePriceCents,
+      spajanjeSobeNaziv: drugiPaket && drugaSoba ? `Spajanje: ${drugaSoba.name} (${drugiPaket.name})` : undefined,
       depositPercent: katalog.depositPercent,
     });
-  }, [paket, numChildren, dodaci, secondRoomId, katalog]);
+  }, [paket, numChildren, dodaci, secondRoomId, drugiPaket, drugaSoba, katalog]);
 
   // Validacija po koraku
   function mozeDalje(): boolean {
@@ -278,6 +290,7 @@ export function BookingWizard({
           {korak === 1 && (
             <KorakSoba
               sobe={katalog.rooms}
+              sviPaketi={katalog.packages}
               roomId={roomId}
               setRoomId={setRoomId}
               secondRoomId={secondRoomId}
@@ -453,9 +466,9 @@ function KorakTermin({
 
 // --- Korak 2: igraonica + paket --------------------------------------
 function KorakSoba({
-  sobe, roomId, setRoomId, secondRoomId, setSecondRoomId, paketiSobe, packageId, setPackageId, start,
+  sobe, sviPaketi, roomId, setRoomId, secondRoomId, setSecondRoomId, paketiSobe, packageId, setPackageId, start,
 }: {
-  sobe: Katalog["rooms"]; roomId: string; setRoomId: (id: string) => void;
+  sobe: Katalog["rooms"]; sviPaketi: Paket[]; roomId: string; setRoomId: (id: string) => void;
   secondRoomId: string | null; setSecondRoomId: (id: string | null) => void;
   paketiSobe: (roomId: string) => Paket[]; packageId: string; setPackageId: (id: string) => void;
   start: string | null;
@@ -464,6 +477,9 @@ function KorakSoba({
   const mogućeSpojiti = odabranaSoba
     ? sobe.filter((r) => r.id !== roomId && odabranaSoba.mergeableWith.includes(r.id))
     : [];
+  const odabraniPaket = sviPaketi.find((p) => p.id === packageId) ?? null;
+  const drugaZaSpajanje = mogućeSpojiti[0] ?? null;
+  const paketDruge = odabraniPaket && drugaZaSpajanje ? paketDrugeSobe(odabraniPaket, drugaZaSpajanje.id, sviPaketi) : null;
 
   return (
     <div className="space-y-6">
@@ -489,15 +505,22 @@ function KorakSoba({
           ))}
         </div>
 
-        {mogućeSpojiti.length > 0 && (
-          <label className="mt-4 flex items-center gap-3 rounded-2xl bg-brand-50 px-4 py-3 text-sm">
+        {drugaZaSpajanje && (
+          <label className="mt-4 flex cursor-pointer items-center gap-3 rounded-2xl bg-brand-50 px-4 py-3 text-sm">
             <input
               type="checkbox"
               className="h-4 w-4 accent-brand-500"
               checked={!!secondRoomId}
-              onChange={(e) => setSecondRoomId(e.target.checked ? mogućeSpojiti[0].id : null)}
+              onChange={(e) => setSecondRoomId(e.target.checked ? drugaZaSpajanje.id : null)}
             />
-            <span>{hr.booking.spojiSobe} <span className="text-ink-400">(+{formatEur(SPAJANJE_SOBE_CENTS)} · {hr.paketi.bazna.toLowerCase()} {formatEur(BAZNA_SPAJANJE_SOBE_CENTS)})</span></span>
+            <span>
+              {hr.booking.spojiSobe}{" "}
+              <span className="text-ink-500">
+                {paketDruge
+                  ? `(+${formatEur(paketDruge.basePriceCents)} · ${drugaZaSpajanje.name} ${paketDruge.name})`
+                  : `(cijena odgovarajućeg paketa u igraonici ${drugaZaSpajanje.name})`}
+              </span>
+            </span>
           </label>
         )}
       </div>

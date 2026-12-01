@@ -12,7 +12,7 @@ import { pozdrav } from "@/lib/nepotpuno";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { env } from "@/lib/env";
-import { izracunajCijenu } from "@/lib/pricing";
+import { izracunajCijenu, paketDrugeSobe } from "@/lib/pricing";
 import { sastaviNapomene } from "@/lib/napomene";
 import { pozivnicaUrl } from "@/lib/pozivnica";
 import { retciPozivnice } from "@/lib/pozivnica-tekst";
@@ -357,13 +357,20 @@ export async function posaljiUpit(input: UpitInput): Promise<RezervacijaSPovezan
       `Na odabrani datum ne radimo (${zatvoreno.reason}, ${rasponDatuma({ od: zatvoreno.startDate, do: zatvoreno.endDate })}). Odaberite drugi datum.`,
     );
   }
-  const dodaciKatalog = await prisma.addOn.findMany({ where: { active: true } });
+  const [dodaciKatalog, paketiDrugeSobe] = await Promise.all([
+    prisma.addOn.findMany({ where: { active: true } }),
+    input.secondRoomId
+      ? prisma.package.findMany({ where: { active: true, roomId: input.secondRoomId } })
+      : Promise.resolve([]),
+  ]);
+  const drugiPaket = paketDrugeSobe(paket, input.secondRoomId, paketiDrugeSobe);
   const izracun = izracunajCijenu({
     paket: { name: paket.name, basePriceCents: paket.basePriceCents },
     brojDjece: input.numChildren,
     dodaci: dodaciKatalog.map((d) => ({ id: d.id, priceCents: d.priceCents, unit: d.unit as "per_child" | "flat" })),
     odabrani: input.dodaci,
     spojeneSobe: !!input.secondRoomId,
+    spajanjeSobeCents: drugiPaket?.basePriceCents,
     depositPercent: env.depositPercent,
   });
   const datum = new Date(`${input.dateISO}T00:00:00`);
@@ -587,12 +594,17 @@ export async function urediRezervaciju(code: string, input: PodaciRezervacije): 
   if (STATUSI_ZAUZIMAJU_TERMIN.includes(postojeca.status) && (await imaPreklapanje(datum, termin, roomIds, postojeca.id))) {
     throw new TerminZauzetError();
   }
+  const paketiDrugeSobe = secondRoomId
+    ? await prisma.package.findMany({ where: { active: true, roomId: secondRoomId } })
+    : [];
+  const drugiPaket = paketDrugeSobe(paket, secondRoomId, paketiDrugeSobe);
   const izracun = izracunajCijenu({
     paket: { name: paket.name, basePriceCents: paket.basePriceCents },
     brojDjece: input.numChildren,
     dodaci: postojeca.addOns.map((a) => ({ id: a.addOnId, priceCents: a.unitPriceCents, unit: a.addOn.unit as "per_child" | "flat" })),
     odabrani: postojeca.addOns.map((a) => ({ id: a.addOnId, quantity: a.quantity })),
     spojeneSobe: !!secondRoomId,
+    spajanjeSobeCents: drugiPaket?.basePriceCents,
     depositPercent: env.depositPercent,
   });
 

@@ -36,11 +36,10 @@ describe("stavkeIzKataloga", () => {
     [PAKET, { ...PAKET, name: "Gala", cijenaPoDogovoru: true }],
     [{ name: "Torta po narudžbi", priceCents: 3000, baznaCijenaCents: null, unit: "flat" }, { name: "McDonald's meni", priceCents: 1000, baznaCijenaCents: 900, unit: "per_child" }],
   );
-  it("paket, nadoplata, spajanje, dodaci i dnevna igra", () => {
+  it("paket, nadoplata, dodaci i dnevna igra", () => {
     expect(stavke.map((s) => s.naziv)).toEqual([
       "Rođendanska proslava, paket Basic, Kids Play (do 10 djece, 2 h)",
       "Paket Basic, Kids Play: nadoplata za svako dijete iznad 10",
-      "Spajanje dviju igraonica",
       "Torta po narudžbi",
       "McDonald's meni (po djetetu)",
       "Dnevna igra (slobodna igra), prvi sat",
