@@ -3,12 +3,13 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { zahtijevajOsoblje } from "@/lib/admin-sesija";
 import { datumUZoni, formatDatum, formatDatumVrijeme, formatEur, imeVelikimSlovom } from "@/lib/format";
-import { cijenaBoravka, formatTrajanje, minuteBoravka } from "@/lib/dnevna-igra";
+import { cijenaBoravka, formatTrajanje, minuteBoravka, normalizirajTekst, normalizirajTelefon } from "@/lib/dnevna-igra";
 import { poveziSCrm } from "@/lib/dnevna-igra-crm";
 import { lokalniISO } from "@/lib/slots";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { DatumPolje } from "@/components/DatumPolje";
 import { DolazakForma, type PoznatoDijete } from "@/components/admin/DolazakForma";
+import { RucniUnosRegistra, type RezultatUnosaRegistra } from "@/components/admin/RucniUnosRegistra";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Dnevna igra" };
@@ -101,6 +102,59 @@ async function obrisiBoravak(formData: FormData) {
   redirect("/admin/dnevna-igra?poruka=obrisano");
 }
 
+/** Ručni unos djeteta sa starih papira u bazu za pretragu (ne ulazi u promet ni u boravke). */
+async function upisiURegistar(formData: FormData): Promise<RezultatUnosaRegistra> {
+  "use server";
+  const sesija = await zahtijevajOsoblje();
+  const dijeteRaw = String(formData.get("dijete") ?? "").trim().replace(/\s+/g, " ");
+  const roditeljRaw = String(formData.get("roditelj") ?? "").trim().replace(/\s+/g, " ");
+  const telefon = String(formData.get("telefon") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+
+  if (dijeteRaw.length < 2 || roditeljRaw.length < 2 || normalizirajTelefon(telefon).length < 6) {
+    return { ok: false, poruka: "Upišite ime roditelja, ime djeteta i ispravan broj telefona." };
+  }
+  if (email && !EMAIL.test(email)) {
+    return { ok: false, poruka: "E-mail roditelja nije ispravan." };
+  }
+
+  // Ako dijete ima samo ime, a roditelj ima prezime, dopuni prezimenom roditelja da bude čitljivo.
+  const dijetePuno =
+    dijeteRaw.includes(" ") || roditeljRaw.split(" ").length < 2
+      ? imeVelikimSlovom(dijeteRaw)
+      : imeVelikimSlovom(`${dijeteRaw} ${roditeljRaw.split(" ").slice(-1)[0]}`);
+  const roditeljPuno = imeVelikimSlovom(roditeljRaw);
+
+  // Provjera duplikata (isto ime djeteta + isti telefon).
+  const normIme = normalizirajTekst(dijetePuno);
+  const normTel = normalizirajTelefon(telefon);
+  const postojeci = await prisma.dailyPlay.findMany({
+    select: { childName: true, parentPhone: true },
+    take: 5000,
+  });
+  if (postojeci.some((p) => normalizirajTekst(p.childName) === normIme && normalizirajTelefon(p.parentPhone) === normTel)) {
+    return { ok: false, poruka: `⚠️ ${dijetePuno} (${telefon}) već postoji u bazi.` };
+  }
+
+  const sada = new Date();
+  const zapis = await prisma.dailyPlay.create({
+    data: {
+      childName: dijetePuno,
+      parentName: roditeljPuno,
+      parentPhone: telefon,
+      parentEmail: email || null,
+      arrivedAt: sada,
+      leftAt: sada,
+      rulesAcceptedAt: sada,
+      samoRegistar: true,
+      createdBy: sesija.name,
+    },
+  });
+  if (email) await poveziSCrm(zapis.id, { email, rodendan: null, privola: false });
+  osvjezi();
+  return { ok: true, poruka: `✅ Spremljeno u bazu: ${dijetePuno} (${roditeljPuno}, ${telefon}).` };
+}
+
 const PORUKE: Record<string, string> = {
   dodano: "✅ Dolazak je upisan, a dijete je u bazi obitelji (CRM).",
   "bez-emaila": "Dolazak je upisan bez e-maila — dijete još nije u CRM-u. Pitajte roditelja za e-mail pri odlasku ili sljedećem dolasku.",
@@ -117,11 +171,11 @@ export default async function DnevnaIgraPage({
   const sada = new Date();
   const danas = lokalniISO(sada);
   const [aktivni, zavrseni, upravoZavrsen, bezEmailaSvi, raniji, crmDjeca] = await Promise.all([
-    prisma.dailyPlay.findMany({ where: { leftAt: null }, orderBy: { arrivedAt: "asc" } }),
-    prisma.dailyPlay.findMany({ where: { leftAt: { not: null } }, orderBy: { leftAt: "desc" }, take: 50 }),
+    prisma.dailyPlay.findMany({ where: { leftAt: null, samoRegistar: false }, orderBy: { arrivedAt: "asc" } }),
+    prisma.dailyPlay.findMany({ where: { leftAt: { not: null }, samoRegistar: false }, orderBy: { leftAt: "desc" }, take: 50 }),
     zavrseno ? prisma.dailyPlay.findUnique({ where: { id: zavrseno } }) : Promise.resolve(null),
-    prisma.dailyPlay.findMany({ where: { familyId: null }, orderBy: { arrivedAt: "desc" }, take: 200 }),
-    prisma.dailyPlay.findMany({ orderBy: { arrivedAt: "desc" }, take: 3000, include: { family: true } }),
+    prisma.dailyPlay.findMany({ where: { familyId: null, samoRegistar: false }, orderBy: { arrivedAt: "desc" }, take: 200 }),
+    prisma.dailyPlay.findMany({ orderBy: { arrivedAt: "desc" }, take: 5000, include: { family: true } }),
     prisma.child.findMany({ include: { family: true }, orderBy: { createdAt: "desc" }, take: 3000 }),
   ]);
 
@@ -173,6 +227,9 @@ export default async function DnevnaIgraPage({
         Upišite dijete kad dođe na igru — vrijeme dolaska bilježi se samo. Kad dijete odlazi, kliknite „Završi igru”.
         Uz e-mail roditelja dijete ulazi u bazu obitelji (CRM) kao i djeca s rođendana.
       </p>
+
+      {/* Brzi ručni unos djece sa starih papira u bazu (ne ulazi u promet) */}
+      <RucniUnosRegistra akcija={upisiURegistar} brojRegistriranih={poznata.filter((p) => p.izvor === "dnevna-igra").length} />
 
       {upravoZavrsen?.leftAt && (
         <div className="mt-4 rounded-2xl bg-sun-100 px-5 py-4 ring-2 ring-sun-400" role="status">

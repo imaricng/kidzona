@@ -25,7 +25,7 @@ export async function prihodMjeseca(sada: Date = new Date()): Promise<PrihodMjes
       select: { totalCents: true, paidCents: true },
     }),
     prisma.dailyPlay.findMany({
-      where: { leftAt: { gte: od, lte: doKraja } },
+      where: { leftAt: { gte: od, lte: doKraja }, samoRegistar: false },
       select: { arrivedAt: true, leftAt: true },
     }),
   ]);
