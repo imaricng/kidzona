@@ -40,7 +40,7 @@ export default async function CjenikPage() {
         <div className="mx-auto max-w-3xl">
           <h1 className="font-display text-3xl font-extrabold text-ink-900">Cjenik usluga</h1>
           <p className="mt-2 text-sm text-ink-500">
-            {hr.brand.naziv}, {hr.kontakt.adresa} · vrijedi od {formatDatumVrijeme(vazeca.objavljeno)} · cijene u eurima s PDV-om
+            {hr.brand.naziv}, {hr.kontakt.adresa} · vrijedi od {formatDatumVrijeme(vazeca.objavljeno)} · cijene u eurima · obrt nije u sustavu PDV-a
           </p>
 
           {[...grupe].map(([grupa, retci]) => (

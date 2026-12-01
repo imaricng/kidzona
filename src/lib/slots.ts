@@ -29,11 +29,13 @@ export const POCETCI_PO_DANU: Record<number, string[]> = {
 /** Svi mogući početci proslava (npr. za ručnu izmjenu termina u administraciji). */
 export const SVI_POCETCI = ["14:00", "17:00"];
 
-/** Slobodna igraonica / Družionica — tada nema proslava. */
+/** Slobodna igraonica / Družionica (pon–čet 16:00–19:00, sub 10:30–12:30). */
 export const DRUZIONICA: { dan: number; od: string; do: string }[] = [
+  { dan: 1, od: "16:00", do: "19:00" },
   { dan: 2, od: "16:00", do: "19:00" },
+  { dan: 3, od: "16:00", do: "19:00" },
   { dan: 4, od: "16:00", do: "19:00" },
-  { dan: 6, od: "10:00", do: "12:00" },
+  { dan: 6, od: "10:30", do: "12:30" },
 ];
 
 // Razmak za čišćenje je već ugrađen u fiksne početke, pa se dodatni buffer ne

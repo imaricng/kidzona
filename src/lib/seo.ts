@@ -36,10 +36,9 @@ export interface SobaSeo {
 
 // Isto radno vrijeme kao u hr.kontakt (radniDani, vikend).
 const RADNO_VRIJEME = [
-  { dani: ["Monday", "Wednesday"], od: "17:00", do: "20:00" },
-  { dani: ["Tuesday", "Thursday"], od: "16:00", do: "19:00" },
+  { dani: ["Monday", "Tuesday", "Wednesday", "Thursday"], od: "16:00", do: "19:00" },
   { dani: ["Friday", "Sunday"], od: "14:00", do: "20:00" },
-  { dani: ["Saturday"], od: "10:00", do: "12:00" },
+  { dani: ["Saturday"], od: "10:30", do: "12:30" },
   { dani: ["Saturday"], od: "14:00", do: "20:00" },
 ];
 

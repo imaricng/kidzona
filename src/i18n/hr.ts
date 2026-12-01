@@ -99,7 +99,10 @@ export const hr = {
     druzionica: {
       naslov: "Slobodna igraonica / Družionica",
       dani: "Bez rezervacije proslave",
-      stavke: ["Utorak i četvrtak: 16:00 – 19:00", "Subota: 10:00 – 12:00"],
+      stavke: [
+        "Ponedjeljak – četvrtak: 16:00 – 19:00 (u slučaju rođendana pravovremena obavijest na službenom Facebook i Instagram profilu)",
+        "Subota: 10:30 – 12:30",
+      ],
     },
   },
   teme: {
@@ -176,8 +179,8 @@ export const hr = {
     instagram: "https://www.instagram.com/partykidzonang/",
     pratite: "Pratite nas",
     radnoVrijeme: "Radno vrijeme",
-    radniDani: "Pon i sri: 17:00 – 20:00 · Uto i čet: 16:00 – 19:00 (družionica)",
-    vikend: "Pet i ned: 14:00 – 20:00 · Sub: 10:00 – 12:00 (družionica) i 14:00 – 20:00",
+    radniDani: "Pon – čet: 16:00 – 19:00 (u slučaju rođendana pravovremena obavijest na službenom Facebook i Instagram profilu)",
+    vikend: "Pet i ned: 14:00 – 20:00 (proslave) · Sub: 10:30 – 12:30 (družionica) i 14:00 – 20:00 (proslave)",
   },
   zatvoreno: {
     sada: "Trenutno ne radimo",

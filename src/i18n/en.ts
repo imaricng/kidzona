@@ -96,7 +96,10 @@ export const en = {
     druzionica: {
       naslov: "Open play room",
       dani: "No party booking needed",
-      stavke: ["Tuesday and Thursday: 16:00 – 19:00", "Saturday: 10:00 – 12:00"],
+      stavke: [
+        "Monday – Thursday: 16:00 – 19:00 (in case of a birthday party, advance notice is posted on our official Facebook and Instagram pages)",
+        "Saturday: 10:30 – 12:30",
+      ],
     },
   },
   teme: {
@@ -171,8 +174,8 @@ export const en = {
     instagram: "https://www.instagram.com/partykidzonang/",
     pratite: "Follow us",
     radnoVrijeme: "Opening hours",
-    radniDani: "Mon & Wed: 17:00 – 20:00 · Tue & Thu: 16:00 – 19:00 (open play)",
-    vikend: "Fri & Sun: 14:00 – 20:00 · Sat: 10:00 – 12:00 (open play) and 14:00 – 20:00",
+    radniDani: "Mon – Thu: 16:00 – 19:00 (in case of a birthday party, advance notice is posted on our official Facebook and Instagram pages)",
+    vikend: "Fri & Sun: 14:00 – 20:00 (parties) · Sat: 10:30 – 12:30 (open play) and 14:00 – 20:00 (parties)",
   },
   zatvoreno: {
     sada: "We are currently closed",
