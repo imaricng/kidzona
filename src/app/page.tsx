@@ -287,8 +287,7 @@ export default async function HomePage() {
                 );
               })}
             </div>
-            <p className="mx-auto mt-8 max-w-2xl text-center text-sm text-ink-500">{hr.termini.napomena}</p>
-            <div className="mt-6 flex justify-center">
+            <div className="mt-8 flex justify-center">
               <Link href="/rezervacija" className="btn-primary">{hr.hero.cta}</Link>
             </div>
           </div>

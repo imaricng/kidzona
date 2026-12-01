@@ -497,6 +497,7 @@ model DailyPlay {
   arrivedAt        DateTime  @default(now())
   leftAt           DateTime?
   marketingConsent Boolean   @default(false) // roditelj je usmeno pristao na obavijesti i ponude
+  rulesAcceptedAt  DateTime? // roditelj je usmeno potvrdio suglasnost i pravila boravka pri prvom dolasku
   familyId         String?
   family           Family?   @relation(fields: [familyId], references: [id], onDelete: SetNull)
   childId          String?

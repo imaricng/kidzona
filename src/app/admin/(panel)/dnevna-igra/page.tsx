@@ -23,6 +23,7 @@ function vrijeme(d: Date): string {
 function osvjezi() {
   revalidatePath("/admin/dnevna-igra");
   revalidatePath("/admin/crm");
+  revalidatePath("/admin/dashboard");
 }
 
 // --- Server actions ---------------------------------------------------
@@ -35,6 +36,7 @@ async function upisiDolazak(formData: FormData) {
   const rodendan = String(formData.get("rodendan") ?? "");
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const privola = formData.get("privola") === "on";
+  const pravilaPotvrdjena = formData.get("pravilaPotvrdjena") === "on";
 
   if (dijete.split(" ").length < 2 || roditelj.length < 2 || telefon.replace(/\D/g, "").length < 6) {
     redirect(`/admin/dnevna-igra?greska=${encodeURIComponent("Upišite ime i prezime djeteta, ime roditelja i ispravan broj telefona.")}`);
@@ -51,6 +53,7 @@ async function upisiDolazak(formData: FormData) {
       childBirthDate: rodendan ? new Date(`${rodendan}T12:00:00`) : null,
       parentEmail: email || null,
       marketingConsent: privola,
+      rulesAcceptedAt: pravilaPotvrdjena ? new Date() : null,
       createdBy: sesija.name,
     },
   });
@@ -84,14 +87,25 @@ async function zavrsiIgru(formData: FormData) {
   const id = String(formData.get("id"));
   // Samo ako je dijete još u igraonici — dvostruki klik ne prepisuje vrijeme odlaska.
   await prisma.dailyPlay.updateMany({ where: { id, leftAt: null }, data: { leftAt: new Date() } });
-  revalidatePath("/admin/dnevna-igra");
+  osvjezi();
   redirect(`/admin/dnevna-igra?zavrseno=${encodeURIComponent(id)}`);
+}
+
+async function obrisiBoravak(formData: FormData) {
+  "use server";
+  await zahtijevajOsoblje();
+  const id = String(formData.get("id") ?? "");
+  if (!id) redirect("/admin/dnevna-igra");
+  await prisma.dailyPlay.deleteMany({ where: { id } });
+  osvjezi();
+  redirect("/admin/dnevna-igra?poruka=obrisano");
 }
 
 const PORUKE: Record<string, string> = {
   dodano: "✅ Dolazak je upisan, a dijete je u bazi obitelji (CRM).",
   "bez-emaila": "Dolazak je upisan bez e-maila — dijete još nije u CRM-u. Pitajte roditelja za e-mail pri odlasku ili sljedećem dolasku.",
   povezano: "✅ E-mail je upisan i dijete je povezano s bazom obitelji (CRM), zajedno s ranijim dolascima.",
+  obrisano: "🗑️ Evidencija boravka je obrisana i uklonjena iz prometa dnevne igre.",
 };
 
 export default async function DnevnaIgraPage({
@@ -200,7 +214,17 @@ export default async function DnevnaIgraPage({
                 {d.parentName} ·{" "}
                 <a href={`tel:${d.parentPhone}`} className="text-brand-600 hover:underline">{d.parentPhone}</a>
               </p>
-              {!d.familyId && <span className="chip mt-1 bg-sun-100 !text-xs font-semibold text-brand-900">bez e-maila — pitajte roditelja</span>}
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {d.rulesAcceptedAt && (
+                  <span
+                    className="chip bg-mint-500/15 !text-xs font-semibold text-mint-600"
+                    title={`Roditelj je usmeno potvrdio suglasnost i pravila (${formatDatumVrijeme(d.rulesAcceptedAt)})`}
+                  >
+                    ✓ suglasnost potvrđena
+                  </span>
+                )}
+                {!d.familyId && <span className="chip bg-sun-100 !text-xs font-semibold text-brand-900">bez e-maila — pitajte roditelja</span>}
+              </div>
             </div>
             <form action={zavrsiIgru}>
               <input type="hidden" name="id" value={d.id} />
@@ -262,12 +286,25 @@ export default async function DnevnaIgraPage({
                 <th className="px-4 py-2 font-medium">Odlazak</th>
                 <th className="px-4 py-2 font-medium">Trajanje</th>
                 <th className="px-4 py-2 text-right font-medium">Za platiti</th>
+                <th className="w-12 px-3 py-2 text-right font-medium">
+                  <span className="sr-only">Brisanje</span>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/5">
               {zavrseni.map((d) => (
                 <tr key={d.id}>
-                  <td className="px-4 py-2 font-medium text-ink-800">{d.childName}</td>
+                  <td className="px-4 py-2 font-medium text-ink-800">
+                    {d.childName}
+                    {d.rulesAcceptedAt && (
+                      <span
+                        className="ml-2 inline-flex items-center rounded-full bg-mint-500/15 px-2 py-0.5 text-[11px] font-semibold text-mint-600"
+                        title={`Roditelj je usmeno potvrdio suglasnost i pravila (${formatDatumVrijeme(d.rulesAcceptedAt)})`}
+                      >
+                        ✓ suglasnost
+                      </span>
+                    )}
+                  </td>
                   <td className="px-4 py-2 text-ink-600">
                     {d.parentName}
                     <span className="block text-xs text-ink-400">{d.parentEmail ?? d.parentPhone}</span>
@@ -279,6 +316,34 @@ export default async function DnevnaIgraPage({
                   </td>
                   <td className="whitespace-nowrap px-4 py-2 text-right tabular-nums text-ink-800">
                     {d.leftAt && formatEur(cijenaBoravka(minuteBoravka(d.arrivedAt, d.leftAt)))}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-2 text-right">
+                    <form action={obrisiBoravak} className="inline-block">
+                      <input type="hidden" name="id" value={d.id} />
+                      <ConfirmSubmit
+                        poruka={`Obrisati evidenciju boravka za ${d.childName} (${formatDatumVrijeme(d.arrivedAt)})? Zapis će biti uklonjen i iz prometa dnevne igre.`}
+                        ariaLabel={`Obriši boravak za ${d.childName}`}
+                        title="Obriši boravak"
+                        className="inline-flex items-center justify-center rounded-lg p-1.5 text-ink-400 transition hover:bg-red-50 hover:text-red-600"
+                      >
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          className="h-4 w-4"
+                          aria-hidden="true"
+                        >
+                          <path d="M3 6h18" />
+                          <path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2" />
+                          <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                          <path d="M10 11v6" />
+                          <path d="M14 11v6" />
+                        </svg>
+                      </ConfirmSubmit>
+                    </form>
                   </td>
                 </tr>
               ))}

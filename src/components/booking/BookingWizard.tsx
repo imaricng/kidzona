@@ -684,7 +684,9 @@ function KorakDjeca({
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <label
             className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition ${
-              pozivniceDigitalne ? "border-brand-500 bg-brand-50" : "border-ink-200 hover:border-brand-300"
+              pozivniceDigitalne
+                ? "border-brand-500 bg-brand-50 ring-2 ring-brand-200"
+                : "border-sun-400 bg-sun-50/60 ring-1 ring-sun-300 hover:border-sun-500"
             }`}
           >
             <input
@@ -694,13 +696,18 @@ function KorakDjeca({
               onChange={(e) => setPozivniceDigitalne(e.target.checked)}
             />
             <span className="flex-1">
-              <span className="block font-medium text-ink-800">📱 {hr.booking.pozivniceDigitalne}</span>
-              <span className="text-sm text-ink-500">{hr.booking.pozivniceDigitalneOpis}</span>
+              <span className="flex flex-wrap items-center gap-2">
+                <span className="font-medium text-ink-800">📱 {hr.booking.pozivniceDigitalne}</span>
+                <span className="chip !px-2.5 !py-0.5 !text-xs bg-sun-400 font-bold text-brand-900">
+                  ★ {hr.booking.pozivniceDigitalnePopularno}
+                </span>
+              </span>
+              <span className="mt-1 block text-sm text-ink-500">{hr.booking.pozivniceDigitalneOpis}</span>
             </span>
           </label>
           <label
             className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition ${
-              pozivniceFizicke ? "border-brand-500 bg-brand-50" : "border-ink-200 hover:border-brand-300"
+              pozivniceFizicke ? "border-brand-500 bg-brand-50 ring-2 ring-brand-200" : "border-ink-200 hover:border-brand-300"
             }`}
           >
             <input
@@ -711,7 +718,10 @@ function KorakDjeca({
             />
             <span className="flex-1">
               <span className="block font-medium text-ink-800">✉️ {hr.booking.pozivniceFizicke}</span>
-              <span className="text-sm text-ink-500">{hr.booking.pozivniceFizickeOpis}</span>
+              <span className="mt-1 block text-sm text-ink-500">{hr.booking.pozivniceFizickeOpis}</span>
+              <span className="mt-2 inline-block rounded-xl bg-ink-100 px-2.5 py-1 text-xs font-semibold text-ink-700">
+                {hr.booking.pozivniceFizickeNapomena}
+              </span>
             </span>
           </label>
         </div>

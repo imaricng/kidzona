@@ -144,7 +144,6 @@ export default async function IgraonicaPage({ params }: { params: Promise<{ slug
                 );
               })}
             </div>
-            <p className="mx-auto mt-8 max-w-2xl text-center text-sm text-ink-500">{t.termini.napomena}</p>
           </div>
         </section>
 

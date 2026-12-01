@@ -83,7 +83,7 @@ export const PAKETI: PaketKatalog[] = [
       "Softplay igraonica i animator",
       "Grickalice, sokovi",
       "Osnovna rođendanska dekoracija",
-      "Pozivnice",
+      "Digitalne pozivnice",
     ],
   },
   {
@@ -104,7 +104,7 @@ export const PAKETI: PaketKatalog[] = [
       "Grickalice, sokovi i pizza",
       "Torta Ledo Medo",
       "Rođendanska dekoracija",
-      "Pozivnice",
+      "Digitalne pozivnice",
     ],
   },
   {
@@ -124,7 +124,7 @@ export const PAKETI: PaketKatalog[] = [
       "Softplay igraonica i animator",
       "Grickalice, sokovi i pizza",
       "Torta Ledo Medo",
-      "Tematska Rođendanska dekoracija i pozivnice",
+      "Tematska rođendanska dekoracija i digitalne pozivnice",
     ],
   },
   // --- Kids Challenge ---
