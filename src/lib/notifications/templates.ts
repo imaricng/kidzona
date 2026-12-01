@@ -148,6 +148,7 @@ export function predlozakPotvrde(r: RezervacijaPodaci): { naslov: string; tijelo
       (r.paidCents ?? 0) > 0 ? `Plaćeno: ${formatEur(r.paidCents ?? 0)}` : null,
       r.totalCents > (r.paidCents ?? 0) ? `Za plaćanje uživo na dan proslave: ${formatEur(r.totalCents - (r.paidCents ?? 0))}` : null,
       ``,
+      r.pozivnicaUrl ? `Digitalna pozivnica za goste: ${r.pozivnicaUrl}` : null,
       r.qrUrl ? `QR kod za prijavu dolaska: ${r.qrUrl}` : `Na ulaz ponesite QR kod iz potvrde.`,
       ``,
       `Vidimo se u Kidzoni Nova Gradiška!`,

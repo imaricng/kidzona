@@ -34,7 +34,6 @@ import {
   predlozakOsoblje,
   predlozakPotvrde,
   predlozakPozivnice,
-  predlozakZaprimljenogUpita,
 } from "@/lib/notifications/templates";
 
 // --- Greške -----------------------------------------------------------
@@ -311,7 +310,6 @@ async function posaljiPotvrdu(r: RezervacijaSPovezanim, kupcu: boolean): Promise
     const o = predlozakOsoblje(podaci, dodaciOpis);
     await posaljiIZabiljezi({ tip: "osoblje", kanal: "email", primatelj: env.staffEmail, naslov: o.naslov, tijelo: o.tijelo, reservationId: r.id });
   }
-  if (kupcu) await posaljiPozivnicu(r);
   await sinkronizirajKalendar(r);
 }
 
@@ -429,9 +427,9 @@ export async function posaljiUpit(input: UpitInput): Promise<RezervacijaSPovezan
     });
   });
 
+  // Roditelju ne šaljemo poseban mail za zaprimljeni upit — ide tek potvrda rezervacije
+  // kad administrator odobri termin. Osoblje i dalje dobiva obavijest o novom upitu.
   const podaci = podaciZaPoruku(r);
-  const kupac = predlozakZaprimljenogUpita(podaci);
-  await posaljiIZabiljezi({ tip: "potvrda", kanal: "email", primatelj: r.email, naslov: kupac.naslov, tijelo: kupac.tijelo, reservationId: r.id });
   const dostupnost = await provjeriDostupnostUpita({
     id: r.id,
     date: r.date,
