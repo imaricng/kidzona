@@ -46,9 +46,9 @@ export const BAZNA_SPAJANJE_SOBE_CENTS = 5000;
 /** Popust za Standard paket preko tjedna (ponedjeljak – četvrtak): -20,00 €. */
 export const POPUST_PREKO_TJEDNA_CENTS = 2000;
 
-/** Je li paket Standard (razina 2 ili naziv „Standard”). */
-export function jeStandardPaket(p: { tier?: number; name: string }): boolean {
-  return p.tier === 2 || p.name.trim().toLowerCase() === "standard";
+/** Je li paket Standard (po nazivu „Standard”). */
+export function jeStandardPaket(p: { name: string }): boolean {
+  return p.name.trim().toLowerCase() === "standard";
 }
 
 /**
@@ -85,7 +85,8 @@ export interface IzracunInput {
 
 /**
  * Pronalazi odgovarajući paket u drugoj igraonici za spajanje soba:
- * prvo po istoj razini (`tier`), zatim po istom nazivu (npr. Standard → Standard).
+ * prvo po istom nazivu (Basic → Basic, Standard → Standard, Premium → Premium),
+ * a tek ako naziv ne postoji, po istoj razini (`tier`).
  */
 export function paketDrugeSobe<T extends { roomId: string | null; tier: number; name: string }>(
   odabrani: Pick<T, "tier" | "name">,
@@ -94,9 +95,10 @@ export function paketDrugeSobe<T extends { roomId: string | null; tier: number; 
 ): T | null {
   if (!secondRoomId) return null;
   const uDrugoj = sviPaketi.filter((p) => p.roomId === secondRoomId);
+  const trazeniNaziv = odabrani.name.trim().toLowerCase();
   return (
+    uDrugoj.find((p) => p.name.trim().toLowerCase() === trazeniNaziv) ??
     uDrugoj.find((p) => p.tier === odabrani.tier) ??
-    uDrugoj.find((p) => p.name.trim().toLowerCase() === odabrani.name.trim().toLowerCase()) ??
     null
   );
 }

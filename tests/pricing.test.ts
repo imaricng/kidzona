@@ -52,15 +52,21 @@ describe("izracunajCijenu", () => {
     expect(rSpojeno.totalCents).toBe(42000);
   });
 
-  it("paketDrugeSobe pronalazi isti tier u drugoj igraonici", () => {
+  it("paketDrugeSobe spaja po nazivu paketa (Basic↔Basic, Standard↔Standard, Premium↔Premium) čak i ako se tier razlikuje", () => {
     const svi = [
       { id: "p1", roomId: "play", tier: 1, name: "Basic", basePriceCents: 15000 },
       { id: "p2", roomId: "play", tier: 2, name: "Standard", basePriceCents: 20000 },
-      { id: "c1", roomId: "challenge", tier: 1, name: "Basic", basePriceCents: 16000 },
-      { id: "c2", roomId: "challenge", tier: 2, name: "Standard", basePriceCents: 22000 },
+      { id: "p3", roomId: "play", tier: 1, name: "Premium", basePriceCents: 30000 },
+      { id: "c1", roomId: "challenge", tier: 2, name: "Basic", basePriceCents: 16000 },
+      { id: "c2", roomId: "challenge", tier: 1, name: "Standard", basePriceCents: 22000 },
+      { id: "c3", roomId: "challenge", tier: 1, name: "Premium", basePriceCents: 30000 },
     ];
+    expect(paketDrugeSobe(svi[0], "challenge", svi)?.name).toBe("Basic");
+    expect(paketDrugeSobe(svi[1], "challenge", svi)?.name).toBe("Standard");
     expect(paketDrugeSobe(svi[1], "challenge", svi)?.basePriceCents).toBe(22000);
-    expect(paketDrugeSobe(svi[2], "play", svi)?.basePriceCents).toBe(15000);
+    expect(paketDrugeSobe(svi[2], "challenge", svi)?.name).toBe("Premium");
+    expect(paketDrugeSobe(svi[2], "challenge", svi)?.basePriceCents).toBe(30000);
+    expect(paketDrugeSobe(svi[3], "play", svi)?.name).toBe("Basic");
     expect(paketDrugeSobe(svi[0], null, svi)).toBeNull();
   });
 
