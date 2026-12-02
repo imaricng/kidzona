@@ -85,6 +85,11 @@ export const env = {
   // Google Ads tag i oznaka konverzije (javni ID-ovi; mjere se samo uz privolu posjetitelja).
   googleAdsId: str(process.env.NEXT_PUBLIC_GOOGLE_ADS_ID, "AW-18579388849"),
   googleAdsConversionLabel: str(process.env.NEXT_PUBLIC_GOOGLE_ADS_CONVERSION_LABEL, "kDZKCPLRo8EdELHzq5tF"),
+  // Meta Pixel (javni ID; mjeri se samo uz privolu posjetitelja).
+  metaPixelId: str(process.env.NEXT_PUBLIC_META_PIXEL_ID, "5780796832144398"),
+  // Meta Conversions API (samo na poslužitelju — nikad ne izlagati klijentu).
+  metaCapiToken: str(process.env.META_CAPI_TOKEN),
+  metaTestEventCode: str(process.env.META_TEST_EVENT_CODE),
   // Poveznica na ostavljanje recenzije (Google poslovni profil).
   _reviewUrl: str(process.env.REVIEW_URL),
   /** Kamo vodi „ostavite recenziju"; bez postavljenog URL-a koristi Google Place ID ili naslovnicu. */

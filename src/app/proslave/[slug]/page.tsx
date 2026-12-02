@@ -11,6 +11,7 @@ import { SiteFooter } from "@/components/SiteFooter";
 import { StickyCta } from "@/components/StickyCta";
 import { FaqAccordion } from "@/components/FaqAccordion";
 import { JsonLd } from "@/components/JsonLd";
+import { MetaViewContent } from "@/components/MetaViewContent";
 import { PaketKartica } from "@/components/PaketKartica";
 import { SectionNaslov } from "@/components/SectionNaslov";
 import { Confetti, IconCircle, Ikona, Wave, WhatsAppLogo } from "@/components/Decor";
@@ -66,10 +67,22 @@ export default async function IgraonicaPage({ params }: { params: Promise<{ slug
   const t = getDict(await getLocale());
   const paketi = [...soba.packages, ...opciPaketi];
   const gaming = soba.slug.includes("game");
+  const metaViewContent =
+    slug === "kids-play"
+      ? { contentName: "Kids Play", contentCategory: "rodjendan_3_7" }
+      : slug === "kids-challenge"
+        ? { contentName: "Kids Challenge", contentCategory: "rodjendan_7_13" }
+        : null;
 
   return (
     <>
       <SiteHeader />
+      {metaViewContent && (
+        <MetaViewContent
+          contentName={metaViewContent.contentName}
+          contentCategory={metaViewContent.contentCategory}
+        />
+      )}
       <main className="pb-24 md:pb-0">
         <JsonLd data={igraonicaJsonLd(soba, opciPaketi)} />
 

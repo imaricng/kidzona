@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { hr, brojDjece } from "@/i18n/hr";
 import { GOOGLE_ADS_CONVERSIONS } from "@/lib/ads";
+import { trackMeta } from "@/lib/meta";
+import { procitajPrivolu } from "@/lib/privola";
 import { formatEur, formatDatumDugi } from "@/lib/format";
 import { bazna, cijenaPaketaZaDan, izracunajCijenu, jeStandardPaket, paketDrugeSobe } from "@/lib/pricing";
 import { druzionicaZaDatum, jePrekoTjedna, krajTermina, lokalniISO, pocetciZaDatum, trajanjeSati } from "@/lib/slots";
@@ -111,6 +113,7 @@ export function BookingWizard({
   const [greska, setGreska] = useState<string | null>(null);
   const saljeRef = useRef(false);
   const konverzijaPoslanaRef = useRef<string | null>(null);
+  const metaViewContentPaketiRef = useRef<Set<string>>(new Set());
 
   const paket = katalog.packages.find((p) => p.id === packageId);
   const soba = katalog.rooms.find((r) => r.id === roomId);
@@ -178,6 +181,28 @@ export function BookingWizard({
     setNumChildren((n) => Math.max(paket.minChildren, rucnoDjece ? n : paket.maxChildren));
   }, [paket, rucnoDjece]);
 
+  // Meta Pixel ViewContent pri odabiru paketa (i pri učitavanju uz ?paket=), najviše jednom po paketu.
+  useEffect(() => {
+    if (!paket) return;
+    if (metaViewContentPaketiRef.current.has(paket.id)) return;
+    const igraonica =
+      soba?.name ?? katalog.rooms.find((r) => r.id === paket.roomId)?.name;
+    if (!igraonica) return;
+    const cijenaEur = !paket.cijenaPoDogovoru
+      ? Number((cijenaPaketaZaDan(paket, prekoTjedna) / 100).toFixed(2))
+      : 0;
+    if (
+      trackMeta("ViewContent", {
+        content_name: paket.name,
+        content_category: igraonica,
+        value: cijenaEur,
+        currency: "EUR",
+      })
+    ) {
+      metaViewContentPaketiRef.current.add(paket.id);
+    }
+  }, [paket, soba, prekoTjedna, katalog.rooms]);
+
   // Odgovarajući paket u drugoj igraonici kad korisnik spoji obje sobe (npr. Standard → Standard).
   const drugiPaket = useMemo(
     () => (paket && secondRoomId ? paketDrugeSobe(paket, secondRoomId, katalog.packages) : null),
@@ -238,6 +263,11 @@ export function BookingWizard({
     setSlanje(true);
     setGreska(null);
     try {
+      const metaConsent = procitajPrivolu() === "prihvaceno";
+      const fallbackEventId =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : undefined;
       const res = await fetch("/api/booking", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -263,6 +293,8 @@ export function BookingWizard({
           marketingConsent: marketing,
           waiverAccepted: waiver,
           voucherCode: voucherCode.trim() || null,
+          metaConsent,
+          metaEventId: fallbackEventId,
         }),
       });
       const data = await res.json();
@@ -287,6 +319,20 @@ export function BookingWizard({
           currency: "EUR",
           ...(txId ? { transaction_id: txId } : {}),
         });
+        const eventId =
+          typeof data.id === "string" && data.id
+            ? data.id
+            : fallbackEventId ?? crypto.randomUUID();
+        trackMeta(
+          "Lead",
+          {
+            value: cijenaEur,
+            currency: "EUR",
+            content_name: paket.name,
+            content_category: soba?.name ?? "",
+          },
+          eventId,
+        );
       }
       router.push(`/potvrda/${data.code}?k=${data.kljuc}`);
     } catch {

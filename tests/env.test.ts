@@ -56,4 +56,11 @@ describe("env", () => {
     expect(env.googleAdsId).toBe("AW-18579388849");
     expect(env.googleAdsConversionLabel).toBe("kDZKCPLRo8EdELHzq5tF");
   });
+
+  it("Meta Pixel ID ima zadanu vrijednost i može se nadjačati", async () => {
+    vi.stubEnv("NEXT_PUBLIC_META_PIXEL_ID", "");
+    expect((await ucitajEnv()).metaPixelId).toBe("5780796832144398");
+    vi.stubEnv("NEXT_PUBLIC_META_PIXEL_ID", "1234567890");
+    expect((await ucitajEnv()).metaPixelId).toBe("1234567890");
+  });
 });

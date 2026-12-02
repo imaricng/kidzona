@@ -36,6 +36,9 @@ export const bookingSchema = z.object({
   marketingConsent: z.boolean().default(false),
   waiverAccepted: z.literal(true, { errorMap: () => ({ message: "Potrebno je prihvatiti izjavu roditelja." }) }),
   voucherCode: z.string().max(40).nullable().optional(),
+  // Meta Pixel / CAPI: privola za kolačiće i opcijski event_id za deduplikaciju.
+  metaConsent: z.boolean().optional(),
+  metaEventId: z.string().max(128).optional(),
 });
 
 export type BookingInput = z.infer<typeof bookingSchema>;

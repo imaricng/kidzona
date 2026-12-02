@@ -5,6 +5,7 @@ import { env } from "@/lib/env";
 import { GOOGLE_ADS_CONVERSIONS } from "@/lib/ads";
 import { CookieConsent } from "@/components/CookieConsent";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
+import { MetaPixel } from "@/components/MetaPixel";
 import { ChatWidget } from "@/components/chat/ChatWidget";
 
 // Brand fontovi (self-hosted preko next/font, bez vanjskog zahtjeva i blokiranja prikaza):
@@ -86,8 +87,46 @@ if (!/^\\/(admin|portal)(\\/|$)/.test(window.location.pathname)) {
       if (typeof window.gtag === 'function') {
         window.gtag('event', 'conversion', { send_to: '${GOOGLE_ADS_CONVERSIONS.whatsappClick}' });
       }
+      var waPath = window.location.pathname;
+      var waContentName = /^\\/proslave\\/kids-play(\\/|$)/.test(waPath)
+        ? 'Kids Play'
+        : /^\\/proslave\\/kids-challenge(\\/|$)/.test(waPath)
+          ? 'Kids Challenge'
+          : 'Opcenito';
+      if (typeof window.__kzTrackMeta === 'function') {
+        window.__kzTrackMeta('Contact', { content_name: waContentName });
+      } else if (typeof window.fbq === 'function') {
+        try {
+          if (localStorage.getItem('kz_cookie_consent') === 'prihvaceno') {
+            window.fbq('track', 'Contact', { content_name: waContentName });
+          }
+        } catch (err) {}
+      }
     });
   }
+}`
+    : "";
+
+  const metaPixelInit = env.metaPixelId
+    ? `if (!/^\\/(admin|portal)(\\/|$)/.test(window.location.pathname)) {
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+var kzMetaConsent = false;
+try {
+  kzMetaConsent = localStorage.getItem('kz_cookie_consent') === 'prihvaceno';
+} catch (e) {}
+fbq.disablePushState = true;
+fbq('consent', kzMetaConsent ? 'grant' : 'revoke');
+fbq('init', '${env.metaPixelId}');
+if (kzMetaConsent) {
+  fbq('track', 'PageView');
+}
 }`
     : "";
 
@@ -100,11 +139,13 @@ if (!/^\\/(admin|portal)(\\/|$)/.test(window.location.pathname)) {
             <script dangerouslySetInnerHTML={{ __html: gtagInit }} />
           </>
         )}
+        {metaPixelInit && <script dangerouslySetInnerHTML={{ __html: metaPixelInit }} />}
       </head>
       <body>
         {children}
         <CookieConsent />
         <GoogleAnalytics />
+        <MetaPixel />
         {env.chatAktivan && <ChatWidget />}
       </body>
     </html>

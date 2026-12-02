@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { bookingSchema } from "@/lib/validation";
 import { posaljiUpit, NeispravnaRezervacijaError } from "@/lib/reservations";
 import { rateLimit, dohvatiIp } from "@/lib/rate-limit";
+import { posaljiMetaLeadCapi } from "@/lib/meta-capi";
+import { env } from "@/lib/env";
 
 /**
  * POST /api/booking
@@ -31,8 +33,33 @@ export async function POST(req: NextRequest) {
 
   try {
     const r = await posaljiUpit(parsed.data);
+
+    // Server-side Meta Conversions API (samo uz izričitu privolu za kolačiće).
+    // Greška ili timeout Meta API-ja nikad ne smije srušiti rezervaciju.
+    if (parsed.data.metaConsent === true) {
+      const cijenaEur =
+        !r.package.cijenaPoDogovoru && r.totalCents > 0
+          ? Number((r.totalCents / 100).toFixed(2))
+          : 200;
+      const eventSourceUrl = req.headers.get("referer") || `${env.appUrl}/rezervacija`;
+      await posaljiMetaLeadCapi({
+        eventId: r.id,
+        eventSourceUrl,
+        email: r.email,
+        phone: r.phone,
+        clientIpAddress: ip,
+        clientUserAgent: req.headers.get("user-agent"),
+        fbp: req.cookies.get("_fbp")?.value ?? null,
+        fbc: req.cookies.get("_fbc")?.value ?? null,
+        value: cijenaEur,
+        currency: "EUR",
+        contentName: r.package.name,
+        contentCategory: r.room.name,
+      });
+    }
+
     // Ključ otvara stranicu potvrde (kodovi idu redom pa sam kod nije dovoljan).
-    return NextResponse.json({ ok: true, code: r.code, kljuc: r.qrToken });
+    return NextResponse.json({ ok: true, id: r.id, code: r.code, kljuc: r.qrToken });
   } catch (e) {
     if (e instanceof NeispravnaRezervacijaError) {
       return NextResponse.json({ error: e.message, code: "NEISPRAVNA_REZERVACIJA" }, { status: 422 });
