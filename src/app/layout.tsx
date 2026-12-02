@@ -122,6 +122,7 @@ try {
   kzMetaConsent = localStorage.getItem('kz_cookie_consent') === 'prihvaceno';
 } catch (e) {}
 fbq.disablePushState = true;
+fbq.allowDuplicatePageViews = true;
 fbq('consent', kzMetaConsent ? 'grant' : 'revoke');
 fbq('init', '${env.metaPixelId}');
 if (kzMetaConsent) {
