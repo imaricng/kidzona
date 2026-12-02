@@ -1,9 +1,10 @@
 "use client";
 
 import { IzjavaRoditelja } from "@/components/IzjavaRoditelja";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { hr, brojDjece } from "@/i18n/hr";
+import { GOOGLE_ADS_CONVERSIONS } from "@/lib/ads";
 import { formatEur, formatDatumDugi } from "@/lib/format";
 import { bazna, cijenaPaketaZaDan, izracunajCijenu, jeStandardPaket, paketDrugeSobe } from "@/lib/pricing";
 import { druzionicaZaDatum, jePrekoTjedna, krajTermina, lokalniISO, pocetciZaDatum, trajanjeSati } from "@/lib/slots";
@@ -108,6 +109,8 @@ export function BookingWizard({
   const [voucherCode, setVoucherCode] = useState("");
   const [slanje, setSlanje] = useState(false);
   const [greska, setGreska] = useState<string | null>(null);
+  const saljeRef = useRef(false);
+  const konverzijaPoslanaRef = useRef<string | null>(null);
 
   const paket = katalog.packages.find((p) => p.id === packageId);
   const soba = katalog.rooms.find((r) => r.id === roomId);
@@ -230,7 +233,8 @@ export function BookingWizard({
   }
 
   async function posalji() {
-    if (!odabraniStart || !paket) return;
+    if (!odabraniStart || !paket || saljeRef.current) return;
+    saljeRef.current = true;
     setSlanje(true);
     setGreska(null);
     try {
@@ -266,10 +270,29 @@ export function BookingWizard({
         setGreska(data.error ?? hr.booking.greska);
         return;
       }
+      const txId = typeof data.code === "string" && data.code ? data.code : undefined;
+      const kljucKonverzije = txId ?? "poslano";
+      if (
+        konverzijaPoslanaRef.current !== kljucKonverzije &&
+        !/^\/(admin|portal)(\/|$)/.test(window.location.pathname)
+      ) {
+        konverzijaPoslanaRef.current = kljucKonverzije;
+        const cijenaEur =
+          !paket.cijenaPoDogovoru && izracun && izracun.totalCents > 0
+            ? Number((izracun.totalCents / 100).toFixed(2))
+            : 200;
+        window.gtag?.("event", "conversion", {
+          send_to: GOOGLE_ADS_CONVERSIONS.bookingForm,
+          value: cijenaEur,
+          currency: "EUR",
+          ...(txId ? { transaction_id: txId } : {}),
+        });
+      }
       router.push(`/potvrda/${data.code}?k=${data.kljuc}`);
     } catch {
       setGreska(hr.booking.greska);
     } finally {
+      saljeRef.current = false;
       setSlanje(false);
     }
   }

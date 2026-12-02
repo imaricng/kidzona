@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Fredoka, Kalam, Nunito } from "next/font/google";
 import "./globals.css";
 import { env } from "@/lib/env";
+import { GOOGLE_ADS_CONVERSIONS } from "@/lib/ads";
 import { CookieConsent } from "@/components/CookieConsent";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { ChatWidget } from "@/components/chat/ChatWidget";
@@ -75,6 +76,18 @@ gtag('consent', 'default', {
 if (!/^\\/(admin|portal)(\\/|$)/.test(window.location.pathname)) {
   gtag('js', new Date());
   ${gtagConfigs}
+  if (!window.__kzWaConvBound) {
+    window.__kzWaConvBound = true;
+    document.addEventListener('click', function(e) {
+      if (/^\\/(admin|portal)(\\/|$)/.test(window.location.pathname)) return;
+      var el = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
+      var a = el && el.closest ? el.closest('a[href*="wa.me"], a[href*="api.whatsapp.com"]') : null;
+      if (!a) return;
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', 'conversion', { send_to: '${GOOGLE_ADS_CONVERSIONS.whatsappClick}' });
+      }
+    });
+  }
 }`
     : "";
 

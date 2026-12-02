@@ -7,7 +7,6 @@ import { hr, brojDjece } from "@/i18n/hr";
 import { formatDatumDugi, formatEur } from "@/lib/format";
 import { STATUSI_ZAUZIMAJU_TERMIN } from "@/lib/statusi";
 import { PrintButton } from "@/components/PrintButton";
-import { GoogleAdsConversion } from "@/components/GoogleAdsConversion";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: hr.booking.koraci.potvrda };
@@ -51,14 +50,6 @@ export default async function PotvrdaPage({
 
   return (
     <div className="min-h-screen bg-paper py-10">
-      {(potvrdjena || r.status === "upit") && env.googleAdsId && env.googleAdsConversionLabel && (
-        <GoogleAdsConversion
-          sendTo={`${env.googleAdsId}/${env.googleAdsConversionLabel}`}
-          value={r.totalCents > 0 ? Number((r.totalCents / 100).toFixed(2)) : 1.0}
-          currency="EUR"
-          transactionId={r.code}
-        />
-      )}
       <div className="mx-auto max-w-2xl px-4">
         <div className="card text-center">
           <div className="text-6xl" aria-hidden>{zaglavlje.ikona}</div>
