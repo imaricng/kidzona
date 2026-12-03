@@ -13,6 +13,7 @@ import { zahtijevajOsoblje } from "@/lib/admin-sesija";
 import { prihodMjeseca } from "@/lib/prihod";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { DostupnostBadge } from "@/components/admin/DostupnostBadge";
+import { IzvorBadge } from "@/components/admin/IzvorBadge";
 import { PrihodKartica } from "@/components/admin/PrihodKartica";
 import { provjeriDostupnostUpitaVise } from "@/lib/dostupnost";
 
@@ -162,6 +163,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
                       <span className="flex flex-wrap items-center gap-2 font-medium text-ink-800">
                         <span>{imeProslave(r)} · {formatDatum(r.date)} u {r.slotStart}</span>
                         {d && <DostupnostBadge slobodan={d.slobodan} />}
+                        <IzvorBadge izvor={r} />
                       </span>
                       <span className="block text-xs text-ink-500">
                         {r.room.name} · {r.package.name} · {brojDjece(r.numChildren)} · poslano {formatDatumVrijeme(r.createdAt)}

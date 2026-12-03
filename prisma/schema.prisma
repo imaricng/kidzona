@@ -288,6 +288,16 @@ model Reservation {
 
   notes     String?
   source    String?  @default("web")
+  // Izvor posjeta za web upite (UTM parametri, Google/Meta click ID, referrer, ulazna stranica)
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  utmContent  String?
+  utmTerm     String?
+  gclid       String?
+  fbclid      String?
+  referrer    String?
+  landingPath String?
   qrToken   String   @unique // token ugrađen u QR kod za prijavu dolaska
 
   createdAt DateTime @default(now())

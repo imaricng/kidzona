@@ -5,6 +5,7 @@ import { hr } from "@/i18n/hr";
 import { formatDatum, formatEur } from "@/lib/format";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { DostupnostBadge } from "@/components/admin/DostupnostBadge";
+import { IzvorBadge } from "@/components/admin/IzvorBadge";
 import { provjeriDostupnostUpitaVise } from "@/lib/dostupnost";
 
 export const dynamic = "force-dynamic";
@@ -81,6 +82,7 @@ export default async function RezervacijePage({ searchParams }: { searchParams: 
               <th className="px-4 py-3">Slavljenik / roditelj</th>
               <th className="px-4 py-3">Igraonica</th>
               <th className="px-4 py-3">Paket</th>
+              <th className="px-4 py-3">Izvor</th>
               <th className="px-4 py-3 text-right">Iznos</th>
               <th className="px-4 py-3">Status</th>
             </tr>
@@ -106,6 +108,9 @@ export default async function RezervacijePage({ searchParams }: { searchParams: 
                 </td>
                 <td className="px-4 py-3 whitespace-nowrap">{r.secondRoom ? `${r.room.name} +1` : r.room.name}</td>
                 <td className="px-4 py-3">{r.package.name}</td>
+                <td className="px-4 py-3 whitespace-nowrap">
+                  <IzvorBadge izvor={r} prikaziDetalj />
+                </td>
                 <td className="px-4 py-3 text-right font-medium">{r.totalCents > 0 ? formatEur(r.totalCents) : "Po dogovoru"}</td>
                 <td className="px-4 py-3">
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -118,7 +123,7 @@ export default async function RezervacijePage({ searchParams }: { searchParams: 
               </tr>
             ))}
             {rezervacije.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-10 text-center text-ink-400">Nema rezervacija.</td></tr>
+              <tr><td colSpan={8} className="px-4 py-10 text-center text-ink-400">Nema rezervacija.</td></tr>
             )}
           </tbody>
         </table>

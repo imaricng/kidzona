@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { hr } from "@/i18n/hr";
+import { dohvatiIzvorPosjeta } from "@/lib/izvor";
 
 /** Chat je za goste; u administraciji i roditeljskom portalu samo smeta. */
 const BEZ_CHATA = ["/admin", "/portal", "/rezervacija"];
@@ -115,6 +116,7 @@ export function ChatWidget() {
           marketingConsent: marketing,
           waiverAccepted: waiver,
           voucherCode: null,
+          izvor: dohvatiIzvorPosjeta(),
         }),
       });
       const data = await res.json();

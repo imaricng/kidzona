@@ -5,6 +5,27 @@ import { z } from "zod";
 const DATUM = /^\d{4}-\d{2}-\d{2}$/;
 const VRIJEME = /^\d{2}:\d{2}$/;
 
+const izvorPolje = (max = 200) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .nullable()
+    .optional()
+    .transform((v) => (v ? v : null));
+
+export const izvorSchema = z.object({
+  utmSource: izvorPolje(200),
+  utmMedium: izvorPolje(200),
+  utmCampaign: izvorPolje(200),
+  utmContent: izvorPolje(200),
+  utmTerm: izvorPolje(200),
+  gclid: izvorPolje(250),
+  fbclid: izvorPolje(250),
+  referrer: izvorPolje(500),
+  landingPath: izvorPolje(200),
+});
+
 /** Upit za proslavu s weba. */
 export const bookingSchema = z.object({
   dateISO: z.string().regex(DATUM, "Neispravan datum"),
@@ -39,6 +60,8 @@ export const bookingSchema = z.object({
   // Meta Pixel / CAPI: privola za kolačiće i opcijski event_id za deduplikaciju.
   metaConsent: z.boolean().optional(),
   metaEventId: z.string().max(128).optional(),
+  // Izvor posjeta (UTM parametri, gclid, fbclid, referrer, ulazna stranica).
+  izvor: izvorSchema.nullable().optional(),
 });
 
 export type BookingInput = z.infer<typeof bookingSchema>;

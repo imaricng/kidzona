@@ -28,6 +28,7 @@ import { formatEur } from "@/lib/format";
 import { STATUSI_ZAUZIMAJU_TERMIN } from "@/lib/statusi";
 import { provjeriDostupnostUpita } from "@/lib/dostupnost";
 import { rasponDatuma } from "@/lib/zatvaranja";
+import { opisIzvoraTekst, type IzvorPodaci } from "@/lib/izvor";
 import {
   predlozakNovogUpita,
   predlozakOdbijenogUpita,
@@ -103,6 +104,7 @@ export interface UpitInput extends PodaciRezervacije {
   marketingConsent: boolean;
   waiverAccepted: boolean;
   voucherCode?: string | null;
+  izvor?: IzvorPodaci | null;
 }
 
 /** Što rezervacija mora imati učitano za poruke roditelju i kalendar. */
@@ -411,6 +413,15 @@ export async function posaljiUpit(input: UpitInput): Promise<RezervacijaSPovezan
         marketingConsent: input.marketingConsent,
         qrToken: qrToken(),
         source: "web",
+        utmSource: input.izvor?.utmSource ?? null,
+        utmMedium: input.izvor?.utmMedium ?? null,
+        utmCampaign: input.izvor?.utmCampaign ?? null,
+        utmContent: input.izvor?.utmContent ?? null,
+        utmTerm: input.izvor?.utmTerm ?? null,
+        gclid: input.izvor?.gclid ?? null,
+        fbclid: input.izvor?.fbclid ?? null,
+        referrer: input.izvor?.referrer ?? null,
+        landingPath: input.izvor?.landingPath ?? null,
         notes: napomene,
         addOns: {
           create: input.dodaci
@@ -445,7 +456,7 @@ export async function posaljiUpit(input: UpitInput): Promise<RezervacijaSPovezan
   });
   const osoblje = predlozakNovogUpita(
     podaci,
-    { email: r.email, phone: r.phone, notes: r.notes },
+    { email: r.email, phone: r.phone, notes: r.notes, izvor: opisIzvoraTekst(r) },
     `${env.appUrl}/admin/rezervacije/${r.code}`,
     dostupnost,
   );

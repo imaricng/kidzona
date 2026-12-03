@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { hr, brojDjece } from "@/i18n/hr";
 import { GOOGLE_ADS_CONVERSIONS } from "@/lib/ads";
 import { trackMeta } from "@/lib/meta";
+import { dohvatiIzvorPosjeta } from "@/lib/izvor";
 import { procitajPrivolu } from "@/lib/privola";
 import { formatEur, formatDatumDugi } from "@/lib/format";
 import { bazna, cijenaPaketaZaDan, izracunajCijenu, jeStandardPaket, paketDrugeSobe } from "@/lib/pricing";
@@ -295,6 +296,7 @@ export function BookingWizard({
           voucherCode: voucherCode.trim() || null,
           metaConsent,
           metaEventId: fallbackEventId,
+          izvor: dohvatiIzvorPosjeta(),
         }),
       });
       const data = await res.json();

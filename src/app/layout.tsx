@@ -6,6 +6,7 @@ import { GOOGLE_ADS_CONVERSIONS } from "@/lib/ads";
 import { CookieConsent } from "@/components/CookieConsent";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
 import { MetaPixel } from "@/components/MetaPixel";
+import { IzvorTracker } from "@/components/IzvorTracker";
 import { ChatWidget } from "@/components/chat/ChatWidget";
 
 // Brand fontovi (self-hosted preko next/font, bez vanjskog zahtjeva i blokiranja prikaza):
@@ -147,6 +148,7 @@ if (kzMetaConsent) {
         <CookieConsent />
         <GoogleAnalytics />
         <MetaPixel />
+        <IzvorTracker />
         {env.chatAktivan && <ChatWidget />}
       </body>
     </html>

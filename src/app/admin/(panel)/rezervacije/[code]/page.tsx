@@ -11,6 +11,7 @@ import { STATUSI_ZAUZIMAJU_TERMIN } from "@/lib/statusi";
 import { zahtijevajOsoblje } from "@/lib/admin-sesija";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { DostupnostBadge } from "@/components/admin/DostupnostBadge";
+import { IzvorBadge } from "@/components/admin/IzvorBadge";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { GumbSlanja } from "@/components/admin/GumbSlanja";
 import { RezervacijaForma } from "@/components/admin/RezervacijaForma";
@@ -392,7 +393,27 @@ export default async function RezervacijaDetalj({
             <Red n="Slavljenik" v={r.childName ?? "—"} />
             <Red n="Dodaci" v={r.addOns.map((a) => `${a.addOn.name} ×${a.quantity}`).join(", ") || "—"} />
             <Red n="Napomene" v={r.notes || "—"} />
-            <Red n="Izvor" v={r.source === "admin" ? "ručni unos" : r.source === "web" ? "web upit" : r.source ?? "—"} />
+            <div className="flex items-start justify-between gap-3">
+              <dt className="text-ink-400">Izvor</dt>
+              <dd className="text-right">
+                <IzvorBadge izvor={r} prikaziDetalj />
+              </dd>
+            </div>
+            {(r.utmSource || r.utmMedium || r.utmCampaign || r.utmContent || r.utmTerm || r.gclid || r.fbclid || r.referrer || r.landingPath) && (
+              <div className="rounded-xl bg-ink-50 px-3 py-2 text-xs text-ink-600">
+                <dl className="space-y-1">
+                  {r.utmSource && <RedMalo n="UTM source" v={r.utmSource} />}
+                  {r.utmMedium && <RedMalo n="UTM medium" v={r.utmMedium} />}
+                  {r.utmCampaign && <RedMalo n="Kampanja" v={r.utmCampaign} />}
+                  {r.utmContent && <RedMalo n="Oglas / sadržaj" v={r.utmContent} />}
+                  {r.utmTerm && <RedMalo n="Ključna riječ" v={r.utmTerm} />}
+                  {r.gclid && <RedMalo n="Google Click ID" v={r.gclid} />}
+                  {r.fbclid && <RedMalo n="Meta Click ID" v={r.fbclid} />}
+                  {r.referrer && <RedMalo n="Referrer" v={r.referrer} />}
+                  {r.landingPath && <RedMalo n="Ulazna stranica" v={r.landingPath} />}
+                </dl>
+              </div>
+            )}
             <Red n="Privola za obradu podataka" v={r.gdprConsent ? "da" : "ne"} />
             <Red n="Privola za marketing" v={r.marketingConsent ? "da" : "ne"} />
             <Red n="Izjava roditelja" v={r.waiver ? `potpisana (${r.waiver.signedByName})` : "—"} />
@@ -701,6 +722,15 @@ function Red({ n, v }: { n: string; v: string }) {
     <div className="flex justify-between gap-3">
       <dt className="text-ink-400">{n}</dt>
       <dd className="whitespace-pre-line text-right font-medium text-ink-800">{v}</dd>
+    </div>
+  );
+}
+
+function RedMalo({ n, v }: { n: string; v: string }) {
+  return (
+    <div className="flex justify-between gap-3">
+      <dt className="shrink-0 text-ink-400">{n}</dt>
+      <dd className="break-all text-right font-mono text-[11px] text-ink-700">{v}</dd>
     </div>
   );
 }

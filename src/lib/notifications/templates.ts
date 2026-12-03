@@ -62,7 +62,7 @@ export function predlozakZaprimljenogUpita(r: RezervacijaPodaci): { naslov: stri
 
 export function predlozakNovogUpita(
   r: RezervacijaPodaci,
-  kontakt: { email: string; phone?: string | null; notes?: string | null },
+  kontakt: { email: string; phone?: string | null; notes?: string | null; izvor?: string | null },
   adminUrl: string,
   dostupnost?: {
     slobodan: boolean;
@@ -97,6 +97,7 @@ export function predlozakNovogUpita(
       `Roditelj: ${imeVelikimSlovom(r.parentName)}`,
       `E-pošta: ${kontakt.email || "—"}`,
       `Telefon: ${kontakt.phone || "—"}`,
+      kontakt.izvor ? `Izvor: ${kontakt.izvor}` : null,
       kontakt.notes ? `Napomene: ${kontakt.notes}` : null,
       `Okvirna cijena: ${iznos(r.totalCents)}`,
       ``,
